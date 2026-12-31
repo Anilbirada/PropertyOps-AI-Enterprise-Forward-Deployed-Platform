@@ -1,10 +1,16 @@
 "use client";
 
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
-import { apiRequest, getStoredToken, setStoredToken } from "./api";
+import {
+  apiRequest,
+  getStoredRefreshToken,
+  getStoredToken,
+  setStoredTokens,
+} from "./api";
 
 export interface AuthUser {
   id: number;
+  organization_id: number;
   full_name: string;
   email: string;
   role: string;
@@ -25,8 +31,9 @@ interface AuthContextValue {
     password: string;
     role: string;
     department: string;
+    organization_name?: string;
   }) => Promise<void>;
-  logout: () => void;
+  logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
 }
 
@@ -47,7 +54,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const me = await apiRequest<AuthUser>("/auth/me");
       setUser(me);
     } catch {
-      setStoredToken(null);
+      setStoredTokens(null, null);
       setUser(null);
     } finally {
       setLoading(false);
@@ -59,11 +66,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [refreshUser]);
 
   const login = useCallback(async (email: string, password: string) => {
-    const data = await apiRequest<{ access_token: string; user: AuthUser }>("/auth/login", {
+    const data = await apiRequest<{
+      access_token: string;
+      refresh_token: string;
+      user: AuthUser;
+    }>("/auth/login", {
       method: "POST",
       body: JSON.stringify({ email, password }),
     });
-    setStoredToken(data.access_token);
+    setStoredTokens(data.access_token, data.refresh_token);
     setUser(data.user);
   }, []);
 
@@ -74,20 +85,37 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       password: string;
       role: string;
       department: string;
+      organization_name?: string;
     }) => {
-      const data = await apiRequest<{ access_token: string; user: AuthUser }>("/auth/register", {
+      const data = await apiRequest<{
+        access_token: string;
+        refresh_token: string;
+        user: AuthUser;
+      }>("/auth/register", {
         method: "POST",
         body: JSON.stringify(payload),
       });
-      setStoredToken(data.access_token);
+      setStoredTokens(data.access_token, data.refresh_token);
       setUser(data.user);
     },
     []
   );
 
-  const logout = useCallback(() => {
-    setStoredToken(null);
-    setUser(null);
+  const logout = useCallback(async () => {
+    const refreshToken = getStoredRefreshToken();
+    try {
+      if (getStoredToken()) {
+        await apiRequest("/auth/logout", {
+          method: "POST",
+          body: JSON.stringify({ refresh_token: refreshToken }),
+        });
+      }
+    } catch {
+      // ignore logout network errors and clear local session
+    } finally {
+      setStoredTokens(null, null);
+      setUser(null);
+    }
   }, []);
 
   return (

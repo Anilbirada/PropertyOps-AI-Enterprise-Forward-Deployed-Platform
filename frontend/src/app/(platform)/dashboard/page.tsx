@@ -169,9 +169,9 @@ export default function DashboardPage() {
         <Card className="lg:col-span-2">
           <CardHeader className="flex flex-row items-center justify-between">
             <div>
-              <CardTitle>Portfolio Revenue & Operational Trend</CardTitle>
+              <CardTitle>Portfolio Monthly Revenue by Property</CardTitle>
               <CardDescription>
-                Monthly recurring revenue baseline derived from live property records
+                Live database-aggregated monthly recurring revenue across managed assets
               </CardDescription>
             </div>
             <Badge variant="default">Live API</Badge>

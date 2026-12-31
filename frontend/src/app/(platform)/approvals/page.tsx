@@ -67,10 +67,13 @@ export default function ApprovalsPage() {
     if (!decisionTarget) return;
     setSubmitting(true);
     try {
-      await apiRequest(`/approvals/${decisionTarget.item.id}/decide`, {
+      const endpoint =
+        decisionTarget.decision === "approved"
+          ? `/approvals/${decisionTarget.item.id}/approve`
+          : `/approvals/${decisionTarget.item.id}/reject`;
+      await apiRequest(endpoint, {
         method: "POST",
         body: JSON.stringify({
-          decision: decisionTarget.decision,
           notes: notes.trim(),
         }),
       });

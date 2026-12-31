@@ -68,7 +68,7 @@ export default function MaintenancePage() {
       if (statusFilter !== "all") params.set("status", statusFilter);
       if (priorityFilter !== "all") params.set("priority", priorityFilter);
       const res = await apiRequest<{ items: TicketItem[]; total: number; page: number; total_pages: number }>(
-        `/maintenance?${params.toString()}`
+        `/tickets?${params.toString()}`
       );
       setData(res);
     } catch (err: unknown) {
@@ -88,7 +88,7 @@ export default function MaintenancePage() {
     if (form.title.trim().length < 3) return;
     setSaving(true);
     try {
-      await apiRequest("/maintenance", { method: "POST", body: JSON.stringify(form) });
+      await apiRequest("/tickets", { method: "POST", body: JSON.stringify(form) });
       setCreateOpen(false);
       setForm({ ...form, title: "", description: "" });
       loadTickets();
@@ -100,7 +100,7 @@ export default function MaintenancePage() {
   };
 
   const handleStatusChange = async (ticketId: number, status: string) => {
-    const updated = await apiRequest<TicketItem>(`/maintenance/${ticketId}`, {
+    const updated = await apiRequest<TicketItem>(`/tickets/${ticketId}`, {
       method: "PUT",
       body: JSON.stringify({ status }),
     });
@@ -113,7 +113,7 @@ export default function MaintenancePage() {
     if (!selected || !replyText.trim()) return;
     setSendingReply(true);
     try {
-      const updated = await apiRequest<TicketItem>(`/maintenance/${selected.id}/messages`, {
+      const updated = await apiRequest<TicketItem>(`/tickets/${selected.id}/messages`, {
         method: "POST",
         body: JSON.stringify({ text: replyText.trim() }),
       });

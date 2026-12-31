@@ -63,7 +63,7 @@ export default function KnowledgeBasePage() {
       const params = new URLSearchParams({ page: String(page), page_size: "8" });
       if (category !== "all") params.set("category", category);
       const res = await apiRequest<{ items: DocItem[]; total: number; page: number; total_pages: number }>(
-        `/knowledge?${params.toString()}`
+        `/knowledge/documents?${params.toString()}`
       );
       setDocs(res);
     } catch (err: unknown) {
@@ -90,7 +90,7 @@ export default function KnowledgeBasePage() {
       fd.append("file", uploadFile);
       if (uploadTitle.trim()) fd.append("title", uploadTitle.trim());
       fd.append("category", uploadCategory);
-      await apiRequest("/knowledge/upload", { method: "POST", body: fd });
+      await apiRequest("/knowledge/documents", { method: "POST", body: fd });
       setUploadOpen(false);
       setUploadTitle("");
       setUploadFile(null);
@@ -121,7 +121,7 @@ export default function KnowledgeBasePage() {
   const handleDelete = async (doc: DocItem) => {
     if (!window.confirm(`Delete "${doc.title}" and its RAG index chunks?`)) return;
     try {
-      await apiRequest(`/knowledge/${doc.id}`, { method: "DELETE" });
+      await apiRequest(`/knowledge/documents/${doc.id}`, { method: "DELETE" });
       loadDocs();
     } catch (err: unknown) {
       alert(err instanceof Error ? err.message : "Delete failed");
