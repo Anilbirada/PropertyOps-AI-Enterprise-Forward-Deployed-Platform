@@ -106,3 +106,11 @@ When `SEED_DEV_DATA=true` and the database has no organizations yet, `backend/ap
 - **Documentation:**
   - `CLOUD_ARCHITECTURE.md`, `DOCKER_DEPLOYMENT.md`, `CI_CD_ARCHITECTURE.md`, `GITHUB_ACTIONS.md`, `TERRAFORM_INFRASTRUCTURE.md`, `ENVIRONMENT_CONFIGURATION.md`
   - `PRODUCTION_DEPLOYMENT.md`, `DATABASE_BACKUP_RECOVERY.md`, `SECURITY_HARDENING.md`, `DISASTER_RECOVERY.md`, `PERFORMANCE_TESTING.md`, `RUNBOOK.md`
+
+## Phase 10 — End-to-End Integration, Internal Pilot, UAT & Product Launch (v1.0.0)
+
+- **Onboarding & Pilot Launchpad (`/onboarding`):** Guided 7-milestone organization setup, one-click isolated internal pilot provisioning (sample property, customer, ticket, indexed SLA handbook, and 7 labeled sandbox connectors), and UAT feedback collection.
+- **Documentation:**
+  - `FINAL_SYSTEM_ARCHITECTURE.md`, `END_TO_END_WORKFLOWS.md`, `CUSTOMER_ONBOARDING.md`, `USER_ACCEPTANCE_TESTING.md`
+  - `SECURITY_ASSESSMENT.md`, `PERFORMANCE_REPORT.md`, `CUSTOMER_TRAINING.md`, `PRODUCTION_READINESS.md`
+  - `RELEASE_NOTES.md`, `KNOWN_ISSUES.md`, `AI_FDE_CASE_STUDY.md`

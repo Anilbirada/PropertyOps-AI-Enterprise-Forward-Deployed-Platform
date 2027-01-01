@@ -16,6 +16,7 @@ import {
   LogOut,
   Menu,
   Plug,
+  Rocket,
   Settings,
   ShieldCheck,
   Sparkles,
@@ -60,6 +61,7 @@ const NAV_GROUPS = [
   {
     label: "Account",
     items: [
+      { href: "/onboarding", label: "Onboarding & Pilot", icon: Rocket, perm: "" },
       { href: "/profile", label: "Profile & Security", icon: UserCircle, perm: "" },
     ],
   },
