@@ -14,6 +14,7 @@ A production-oriented, multi-tenant enterprise SaaS platform for real estate & p
 - [VECTOR_DATABASE.md](VECTOR_DATABASE.md) — PostgreSQL + pgvector HNSW storage & tenant isolation
 - [RETRIEVAL_DESIGN.md](RETRIEVAL_DESIGN.md) — Hybrid semantic + keyword retrieval, reranking, and deduplication
 - [AI_EVALUATION.md](AI_EVALUATION.md) — Measured RAG precision, recall, groundedness, latency, and token metrics
+- [MULTI_AGENT_ORCHESTRATION.md](MULTI_AGENT_ORCHESTRATION.md) — Phase 5 Multi-Agent Supervisor Graph, live tool registry, and HITL gates
 - [API_SPECIFICATION.md](API_SPECIFICATION.md) — Complete `/api/v1` REST API contract
 - [SECURITY.md](SECURITY.md) — Security hardening, CSRF/cookies, tenant isolation, and rate limiting
 

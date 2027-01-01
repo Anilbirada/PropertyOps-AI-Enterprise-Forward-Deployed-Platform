@@ -297,6 +297,11 @@ class AgentExecuteRequest(BaseModel):
     task_input: str = Field(..., min_length=3, max_length=2000)
 
 
+class OrchestrateRequest(BaseModel):
+    goal: str = Field(..., min_length=3, max_length=2000)
+    agents: Optional[List[str]] = None
+
+
 class AgentStatusUpdate(BaseModel):
     status: str = Field(..., pattern="^(active|paused)$")
 

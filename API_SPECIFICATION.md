@@ -55,11 +55,14 @@ All protected endpoints require `Authorization: Bearer <access_token>` and enfor
 - `POST /api/v1/approvals/{id}/approve` — Approve request (`approvals:decide`), record reviewer & audit trail, resume linked workflow execution.
 - `POST /api/v1/approvals/{id}/reject` — Reject request (`approvals:decide`), record reviewer & audit trail.
 
-## AI Agents (`/api/v1/agents`) & Assistant (`/api/v1/assistant`)
+## AI Agents (`/api/v1/agents`) & Assistant (`/api/v1/ai`)
 - `GET /api/v1/agents` — List 5 enterprise AI agents and recent executions.
+- `GET /api/v1/agents/tools` — List registered tenant-scoped enterprise agent tools.
+- `GET /api/v1/agents/metrics` — Live observability metrics (active agents, total executions, success rate, avg latency, registered tools).
+- `POST /api/v1/agents/orchestrate` — Execute the Multi-Agent Supervisor Graph across specialist agents, live tools, and HITL approval gates (`agents.manage`).
 - `GET /api/v1/agents/{id}/executions` — List execution traces for a specific agent.
-- `POST /api/v1/agents/{id}/execute` — Execute agent with task directive (`agents:execute`).
-- `PATCH /api/v1/agents/{id}/status` — Pause/resume agent (`agents:execute`).
+- `POST /api/v1/agents/{id}/execute` — Execute single specialist agent (`agents.manage`).
+- `PATCH /api/v1/agents/{id}/status` — Pause/resume agent (`agents.manage`).
 - `POST /api/v1/ai/chat`, `GET /api/v1/ai/conversations`, `GET /api/v1/ai/conversations/{id}`, `DELETE /api/v1/ai/conversations/{id}`, `POST /api/v1/ai/messages/{id}/feedback`, `POST /api/v1/ai/conversations/{id}/escalate` (also aliased at `/api/v1/assistant/*`).
 
 ## Workflows, Integrations, Notifications, Analytics & Admin

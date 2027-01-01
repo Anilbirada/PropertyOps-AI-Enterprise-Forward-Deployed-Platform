@@ -6,11 +6,12 @@ from ...core.security import require_permissions
 from ...database.session import get_db
 from ...models import AIAgent, AgentExecution, User
 from ...repositories.tenant_repo import TenantRepository
-from ...schemas.v1 import AgentExecuteRequest, AgentStatusUpdate
-from ...services.agent_service import execute_specialized_agent
+from ...schemas.v1 import AgentExecuteRequest, AgentStatusUpdate, OrchestrateRequest
 from ...services.audit_service import record_user_audit
+from ...services.orchestrator.graph import run_multi_agent_orchestration
+from ...services.orchestrator.tools import REGISTERED_TOOLS
 
-router = APIRouter(prefix="/agents", tags=["AI Agents"])
+router = APIRouter(prefix="/agents", tags=["AI Agents & Orchestration"])
 
 
 @router.get("")
@@ -65,6 +66,110 @@ def list_agents(
             }
             for e in executions
         ],
+    }
+
+
+@router.get("/tools")
+def list_agent_tools(
+    current_user: User = Depends(require_permissions("agents.view")),
+):
+    return {"tools": REGISTERED_TOOLS, "count": len(REGISTERED_TOOLS)}
+
+
+@router.get("/metrics")
+def agent_observability_metrics(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_permissions("agents.view")),
+):
+    org_id = current_user.organization_id
+    agents = db.query(AIAgent).filter(AIAgent.organization_id == org_id).all()
+    total_runs = sum(a.total_executions for a in agents)
+    avg_success = round(sum(a.success_rate for a in agents) / len(agents), 1) if agents else 0.0
+    avg_latency = int(sum(a.avg_latency_ms for a in agents) / len(agents)) if agents else 0
+    active_count = sum(1 for a in agents if a.status == "active")
+    return {
+        "total_agents": len(agents),
+        "active_agents": active_count,
+        "total_executions": total_runs,
+        "avg_success_rate": avg_success,
+        "avg_latency_ms": avg_latency,
+        "registered_tools": len(REGISTERED_TOOLS),
+    }
+
+
+@router.post("/orchestrate")
+def orchestrate_multi_agent_goal(
+    payload: OrchestrateRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_permissions("agents.manage")),
+):
+    """Runs the Phase 5 Multi-Agent Supervisor Graph across specialist agents & live tools."""
+    org_id = current_user.organization_id
+    state = run_multi_agent_orchestration(
+        db=db,
+        organization_id=org_id,
+        actor_name=current_user.full_name,
+        actor_role=current_user.role,
+        goal=payload.goal,
+        forced_agents=payload.agents,
+    )
+
+    # Record execution against the first participating agent (or default agent) for history tracking
+    now = datetime.now(timezone.utc)
+    participating_agents = (
+        db.query(AIAgent)
+        .filter(
+            AIAgent.organization_id == org_id,
+            AIAgent.slug.in_(state.selected_agents),
+        )
+        .all()
+    )
+    for ag in participating_agents:
+        ag.total_executions += 1
+        ag.last_run_at = now
+        ag.avg_latency_ms = int((ag.avg_latency_ms * 0.85) + (state.latency_ms * 0.15))
+
+    primary_agent = participating_agents[0] if participating_agents else (
+        db.query(AIAgent).filter(AIAgent.organization_id == org_id).first()
+    )
+    execution_id = None
+    if primary_agent:
+        exec_row = AgentExecution(
+            organization_id=org_id,
+            agent_id=primary_agent.id,
+            agent_name=f"Multi-Agent Supervisor ({len(state.selected_agents)} agents)",
+            trigger_input=state.goal,
+            output_summary=state.final_output,
+            steps_trace=state.steps_trace,
+            status=state.status,
+            latency_ms=state.latency_ms,
+            triggered_by=current_user.full_name,
+        )
+        db.add(exec_row)
+        db.flush()
+        execution_id = exec_row.id
+
+    record_user_audit(
+        db,
+        current_user,
+        action="MULTI_AGENT_ORCHESTRATED",
+        resource=f"Supervisor ({', '.join(state.selected_agents)})",
+        details=f"Status={state.status}, Tools={len(state.tool_calls)}, ApprovalID={state.approval_id}",
+    )
+    db.commit()
+
+    return {
+        "execution_id": execution_id,
+        "goal": state.goal,
+        "status": state.status,
+        "selected_agents": state.selected_agents,
+        "tool_calls": state.tool_calls,
+        "steps_trace": state.steps_trace,
+        "citations": state.citations,
+        "requires_approval": state.requires_approval,
+        "approval_id": state.approval_id,
+        "final_output": state.final_output,
+        "latency_ms": state.latency_ms,
     }
 
 
@@ -125,22 +230,29 @@ def execute_agent(
     if agent.status == "paused":
         raise HTTPException(status_code=400, detail=f"{agent.name} is paused. Resume it before executing.")
 
-    result = execute_specialized_agent(db, current_user.organization_id, agent.slug, payload.task_input.strip())
+    state = run_multi_agent_orchestration(
+        db=db,
+        organization_id=current_user.organization_id,
+        actor_name=current_user.full_name,
+        actor_role=current_user.role,
+        goal=payload.task_input.strip(),
+        forced_agents=[agent.slug],
+    )
     execution = AgentExecution(
         organization_id=current_user.organization_id,
         agent_id=agent.id,
         agent_name=agent.name,
         trigger_input=payload.task_input.strip(),
-        output_summary=result["output_summary"],
-        steps_trace=result["steps_trace"],
-        status=result["status"],
-        latency_ms=result["latency_ms"],
+        output_summary=state.final_output,
+        steps_trace=state.steps_trace,
+        status=state.status,
+        latency_ms=state.latency_ms,
         triggered_by=current_user.full_name,
     )
     db.add(execution)
     agent.total_executions += 1
     agent.last_run_at = datetime.now(timezone.utc)
-    agent.avg_latency_ms = int((agent.avg_latency_ms * 0.8) + (result["latency_ms"] * 0.2))
+    agent.avg_latency_ms = int((agent.avg_latency_ms * 0.8) + (state.latency_ms * 0.2))
 
     record_user_audit(
         db,
