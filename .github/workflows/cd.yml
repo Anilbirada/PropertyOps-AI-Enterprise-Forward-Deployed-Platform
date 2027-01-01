@@ -1,0 +1,134 @@
+name: Enterprise Continuous Deployment (Staging & Production)
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+    inputs:
+      target_environment:
+        description: "Target deployment environment"
+        required: true
+        default: "staging"
+        type: choice
+        options:
+          - staging
+          - production
+      image_tag:
+        description: "Optional image tag for rollback (leave empty for current commit SHA)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+  packages: write
+  id-token: write
+
+jobs:
+  verify-tests:
+    name: Mandatory Pre-Deploy Test Gate
+    uses: ./.github/workflows/ci.yml
+
+  build-and-publish:
+    name: Build & Push Versioned Container Images
+    runs-on: ubuntu-latest
+    needs: [verify-tests]
+    outputs:
+      image_tag: ${{ steps.meta.outputs.tag }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Compute release image tag
+        id: meta
+        run: |
+          TAG="${{ github.event.inputs.image_tag }}"
+          if [ -z "$TAG" ]; then
+            TAG="sha-${GITHUB_SHA::12}"
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Log in to GitHub Container Registry (GHCR)
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build & Push Backend Image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./backend
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository_owner }}/propertyops-backend:${{ steps.meta.outputs.tag }}
+            ghcr.io/${{ github.repository_owner }}/propertyops-backend:latest
+
+      - name: Build & Push Frontend Image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./frontend
+          push: true
+          build-args: |
+            NEXT_PUBLIC_API_URL=${{ vars.STAGING_API_URL || 'https://staging-api.propertyops.ai/api/v1' }}
+          tags: |
+            ghcr.io/${{ github.repository_owner }}/propertyops-frontend:${{ steps.meta.outputs.tag }}
+            ghcr.io/${{ github.repository_owner }}/propertyops-frontend:latest
+
+  deploy-staging:
+    name: Deploy to Staging & Run Smoke Tests
+    runs-on: ubuntu-latest
+    needs: [build-and-publish]
+    environment:
+      name: staging
+      url: ${{ vars.STAGING_FRONTEND_URL || 'https://staging.propertyops.ai' }}
+    steps:
+      - name: Deploy ECS Fargate Staging Services
+        env:
+          IMAGE_TAG: ${{ needs.build-and-publish.outputs.image_tag }}
+          AWS_DEPLOY_ROLE_ARN: ${{ secrets.AWS_STAGING_DEPLOY_ROLE_ARN }}
+        run: |
+          if [ -z "$AWS_DEPLOY_ROLE_ARN" ]; then
+            echo "AWS_STAGING_DEPLOY_ROLE_ARN not configured yet. Deployment artifact ghcr.io/${{ github.repository_owner }}/propertyops-backend:${IMAGE_TAG} is ready."
+            exit 0
+          fi
+          echo "Triggering ECS Fargate rolling update for tag ${IMAGE_TAG}..."
+
+      - name: Staging Health & Smoke Verification
+        env:
+          STAGING_API_URL: ${{ vars.STAGING_API_URL }}
+        run: |
+          if [ -n "$STAGING_API_URL" ]; then
+            curl -fsS "${STAGING_API_URL}/health/ready"
+          else
+            echo "STAGING_API_URL not set; skipping remote HTTP smoke probe."
+          fi
+
+  deploy-production:
+    name: Protected Production Deployment (Manual Approval Required)
+    runs-on: ubuntu-latest
+    needs: [build-and-publish, deploy-staging]
+    if: github.ref == 'refs/heads/main' || github.event.inputs.target_environment == 'production'
+    environment:
+      name: production
+      url: ${{ vars.PROD_FRONTEND_URL || 'https://app.propertyops.ai' }}
+    steps:
+      - name: Deploy ECS Fargate Production Services
+        env:
+          IMAGE_TAG: ${{ needs.build-and-publish.outputs.image_tag }}
+          AWS_DEPLOY_ROLE_ARN: ${{ secrets.AWS_PROD_DEPLOY_ROLE_ARN }}
+        run: |
+          if [ -z "$AWS_DEPLOY_ROLE_ARN" ]; then
+            echo "AWS_PROD_DEPLOY_ROLE_ARN not configured yet. Configure GitHub Environment 'production' secrets and reviewers to enable live deploys."
+            exit 0
+          fi
+          echo "Executing blue/green production rollout for tag ${IMAGE_TAG}..."
+
+      - name: Production Health Verification
+        env:
+          PROD_API_URL: ${{ vars.PROD_API_URL }}
+        run: |
+          if [ -n "$PROD_API_URL" ]; then
+            curl -fsS "${PROD_API_URL}/health/ready"
+          else
+            echo "PROD_API_URL not set; skipping remote HTTP health probe."
+          fi

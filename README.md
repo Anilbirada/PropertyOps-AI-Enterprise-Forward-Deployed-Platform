@@ -97,3 +97,12 @@ When `SEED_DEV_DATA=true` and the database has no organizations yet, `backend/ap
 - **Documentation:**
   - `OBSERVABILITY_ARCHITECTURE.md`, `LANGFUSE_CONFIGURATION.md`, `OPENTELEMETRY_DESIGN.md`, `PROMETHEUS_METRICS.md`, `GRAFANA_DASHBOARDS.md`
   - `AI_EVALUATION_FRAMEWORK.md`, `RAG_EVALUATION.md`, `COST_MONITORING.md`, `ALERTING_AND_INCIDENTS.md`, `MONITORING_SECURITY.md`
+
+## Phase 9 — Enterprise Cloud Infrastructure, DevOps, CI/CD & Production Deployment
+
+- **Cloud & IaC:** AWS production architecture (ECS Fargate, Private RDS PostgreSQL 16 + `pgvector`, Private ElastiCache Redis, Private Encrypted S3, ECR, Secrets Manager, CloudWatch) under `infra/terraform/`.
+- **Containers & Workers:** Multi-stage non-root `backend/Dockerfile` & `frontend/Dockerfile`, `docker-compose.yml` (full dev + Prometheus/Grafana), `docker-compose.prod.yml`, and graceful-shutdown `backend/app/worker.py`.
+- **CI/CD & SRE:** `.github/workflows/ci.yml`, `.github/workflows/cd.yml` (auto staging + manual production approval), `scripts/backup_restore_verify.py`, and `scripts/load_test.py`.
+- **Documentation:**
+  - `CLOUD_ARCHITECTURE.md`, `DOCKER_DEPLOYMENT.md`, `CI_CD_ARCHITECTURE.md`, `GITHUB_ACTIONS.md`, `TERRAFORM_INFRASTRUCTURE.md`, `ENVIRONMENT_CONFIGURATION.md`
+  - `PRODUCTION_DEPLOYMENT.md`, `DATABASE_BACKUP_RECOVERY.md`, `SECURITY_HARDENING.md`, `DISASTER_RECOVERY.md`, `PERFORMANCE_TESTING.md`, `RUNBOOK.md`

@@ -1,0 +1,20 @@
+# Docker ignore rules (never copy secrets, local DBs, or virtualenvs into images)
+.git
+.github
+.env
+.env.*
+!.env.example
+*.db
+*.sqlite
+*.sqlite3
+__pycache__
+*.pyc
+.pytest_cache
+backend/.venv
+backend/uploads/*
+frontend/node_modules
+frontend/.next
+infra/terraform/.terraform
+*.tfstate
+*.tfstate.*
+*.log

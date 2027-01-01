@@ -1,0 +1,9 @@
+environment             = "staging"
+aws_region              = "us-east-1"
+vpc_cidr                = "10.20.0.0/16"
+db_instance_class       = "db.t4g.micro"
+db_allocated_storage_gb = 20
+db_max_storage_gb       = 100
+backup_retention_days   = 7
+redis_node_type         = "cache.t4g.micro"
+bucket_suffix           = "staging-01"

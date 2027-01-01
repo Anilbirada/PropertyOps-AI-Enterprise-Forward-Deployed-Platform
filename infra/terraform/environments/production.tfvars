@@ -1,0 +1,9 @@
+environment             = "production"
+aws_region              = "us-east-1"
+vpc_cidr                = "10.30.0.0/16"
+db_instance_class       = "db.r6g.large"
+db_allocated_storage_gb = 100
+db_max_storage_gb       = 1000
+backup_retention_days   = 30
+redis_node_type         = "cache.t4g.small"
+bucket_suffix           = "prod-01"

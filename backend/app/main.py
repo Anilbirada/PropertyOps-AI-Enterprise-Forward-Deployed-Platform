@@ -98,6 +98,21 @@ def health_check():
     }
 
 
+@app.get("/api/v1/health/live", tags=["Health"])
+def liveness_probe():
+    return {"status": "alive", "service": settings.APP_NAME, "version": settings.APP_VERSION}
+
+
+@app.get("/api/v1/health/ready", tags=["Health"])
+def readiness_probe():
+    try:
+        with engine.connect() as conn:
+            conn.execute(text("SELECT 1"))
+    except Exception:
+        return JSONResponse(status_code=503, content={"status": "not_ready", "database": "unreachable"})
+    return {"status": "ready", "database": "connected", "dialect": engine.dialect.name}
+
+
 @app.get("/api/v1/health/dependencies", tags=["Health"])
 def dependency_health_check():
     db_ok = True
