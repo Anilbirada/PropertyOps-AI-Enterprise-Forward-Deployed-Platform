@@ -304,8 +304,35 @@ def execute_workflow_sync(
         _log(db, org_id, ex.id, current_id, f"Node '{current_id}' ({ntype}) -> {node_result['status']}")
 
         if node_result.get("pause_for_approval"):
+            from ..approvals.engine import create_approval_request
+
+            contract = (node_result.get("output") or {}).get("approval_contract") or {}
+            node_cfg = node.get("config") or node.get("data", {}).get("config") or {}
+            appr = create_approval_request(
+                db=db,
+                org_id=org_id,
+                requester_name=user.full_name,
+                requested_by_user_id=user.id,
+                title=str(contract.get("title") or f"Workflow Approval: {wf.name}"),
+                category=str(node_cfg.get("category") or "maintenance_work_orders"),
+                description=str(contract.get("reason") or f"Workflow '{wf.name}' paused at node '{current_id}'."),
+                risk_level=str(node_cfg.get("risk_level") or "high"),
+                amount=float(input_data.get("estimated_cost") or input_data.get("amount") or 0.0),
+                proposed_action=node_cfg.get("proposed_action") or {
+                    "workflow_id": wf.id,
+                    "workflow_execution_id": ex.id,
+                    "node_key": current_id,
+                    "integration_slug": node_cfg.get("integration_slug"),
+                    "operation": node_cfg.get("operation"),
+                    "payload": input_data,
+                },
+                ai_explanation=str(context.get("nodes", {})),
+                workflow_execution_id=ex.id,
+            )
+            ex.approval_id = appr.id
             ex.status = "awaiting_approval"
             ex.output_json = context["nodes"]
+            _log(db, org_id, ex.id, current_id, f"Paused for human approval (Approval #{appr.id})")
             break
 
         if ntype == "end":

@@ -366,16 +366,69 @@ class WorkflowRunRequest(BaseModel):
 
 
 # --- Approvals ---
+class ApprovalCreate(BaseModel):
+    title: str = Field(..., min_length=3, max_length=250)
+    category: str = "maintenance_work_orders"
+    description: str = ""
+    risk_level: Optional[str] = Field(default=None, pattern="^(low|medium|high|critical)$")
+    priority: str = "high"
+    amount: float = Field(default=0.0, ge=0)
+    proposed_action: dict[str, Any] = Field(default_factory=dict)
+    ai_explanation: str = ""
+    supporting_documents: List[dict[str, Any]] = Field(default_factory=list)
+    business_impact: str = ""
+    assigned_approver_id: Optional[int] = None
+    workflow_execution_id: Optional[int] = None
+    expiry_hours: Optional[int] = Field(default=None, ge=-24, le=720)
+
+
 class ApprovalActionNotes(BaseModel):
     notes: str = Field(default="", max_length=2000)
 
 
+class ApprovalInfoRequest(BaseModel):
+    question: str = Field(..., min_length=3, max_length=2000)
+
+
+class ApprovalCommentCreate(BaseModel):
+    body: str = Field(..., min_length=1, max_length=2000)
+
+
 # --- Integrations ---
+class IntegrationCreate(BaseModel):
+    slug: str = Field(..., min_length=2, max_length=80)
+    name: str = Field(..., min_length=2, max_length=150)
+    category: str = Field(..., min_length=2, max_length=60)
+    provider: str = Field(..., min_length=2, max_length=100)
+    description: str = ""
+    mode: str = Field(default="sandbox", pattern="^(sandbox|live)$")
+    auth_type: str = "api_key"
+    endpoint_url: str = ""
+    sync_frequency: str = "Every 15 mins"
+    capabilities: List[str] = Field(default_factory=list)
+    permissions_scope: List[str] = Field(default_factory=list)
+    config: dict[str, Any] = Field(default_factory=dict)
+    credentials: dict[str, str] = Field(default_factory=dict)
+
+
 class IntegrationUpdate(BaseModel):
+    name: Optional[str] = None
+    description: Optional[str] = None
     status: Optional[str] = Field(default=None, pattern="^(connected|disconnected|degraded)$")
+    mode: Optional[str] = Field(default=None, pattern="^(sandbox|live)$")
     endpoint_url: Optional[str] = None
     sync_frequency: Optional[str] = None
+    capabilities: Optional[List[str]] = None
+    permissions_scope: Optional[List[str]] = None
     config: Optional[dict[str, Any]] = None
+    credentials: Optional[dict[str, str]] = None
+
+
+class IntegrationExecuteRequest(BaseModel):
+    operation: str = Field(..., min_length=2, max_length=100)
+    payload: dict[str, Any] = Field(default_factory=dict)
+    idempotency_key: str = Field(..., min_length=3, max_length=120)
+    max_retries: int = Field(default=2, ge=0, le=5)
 
 
 # --- Admin ---

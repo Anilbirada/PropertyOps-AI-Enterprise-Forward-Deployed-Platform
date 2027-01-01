@@ -23,6 +23,17 @@ from .workflow_engine import (
     WorkflowTrigger,
     WorkflowVersion,
 )
+from .governance_phase7 import (
+    ApprovalAssignment,
+    ApprovalComment,
+    ApprovalDelegation,
+    ApprovalHistory,
+    ApprovalPolicy,
+    ExternalOperationRecord,
+    IntegrationCredential,
+    IntegrationExecution,
+    WebhookEvent,
+)
 
 __all__ = [
     "Organization",
@@ -63,4 +74,13 @@ __all__ = [
     "WorkflowSchedule",
     "WorkflowEvent",
     "WorkflowExecutionLog",
+    "ApprovalPolicy",
+    "ApprovalAssignment",
+    "ApprovalComment",
+    "ApprovalHistory",
+    "ApprovalDelegation",
+    "IntegrationCredential",
+    "IntegrationExecution",
+    "WebhookEvent",
+    "ExternalOperationRecord",
 ]

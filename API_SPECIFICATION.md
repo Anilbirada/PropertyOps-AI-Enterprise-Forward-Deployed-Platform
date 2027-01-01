@@ -70,3 +70,21 @@ All protected endpoints require `Authorization: Bearer <access_token>` and enfor
 - `GET /api/v1/notifications`, `PATCH /api/v1/notifications/{id}/read`
 - `GET /api/v1/analytics/overview`, `GET /api/v1/analytics/export?report_type=portfolio|customers|maintenance|agents`
 - `GET/POST /api/v1/admin/users`, `PUT/DELETE /api/v1/admin/users/{id}`, `GET /api/v1/admin/roles`, `POST /api/v1/admin/permissions/override`, `GET/PUT /api/v1/admin/organization`, `GET /api/v1/admin/organizations` (Super Admin), `GET /api/v1/admin/audit-logs`
+
+## Phase 7 — Human Approvals, Enterprise Integrations & Webhooks
+
+### Approvals (`/api/v1/approvals`)
+- `GET /api/v1/approvals/stats` — Approval dashboard KPIs (total, pending, approved, rejected, expired, average approval time)
+- `GET /api/v1/approvals/policies` — Lists all 10 organization approval policies & risk rules
+- `POST /api/v1/approvals`, `GET /api/v1/approvals`, `GET /api/v1/approvals/{id}`
+- `POST /api/v1/approvals/{id}/approve` — Enforces RBAC, separation of duties, expiry, executes authorized integration action, and resumes linked workflow
+- `POST /api/v1/approvals/{id}/reject` — Stops proposed action and terminates linked paused workflow
+- `POST /api/v1/approvals/{id}/request-information`, `POST /api/v1/approvals/{id}/comments`, `GET /api/v1/approvals/{id}/history`
+
+### Integrations & Executions (`/api/v1/integrations`, `/api/v1/integration-executions`)
+- `GET /api/v1/integrations`, `POST /api/v1/integrations`, `GET /api/v1/integrations/{id}`, `PUT /api/v1/integrations/{id}`
+- `POST /api/v1/integrations/{id}/test`, `POST /api/v1/integrations/{id}/activate`, `POST /api/v1/integrations/{id}/deactivate`
+- `POST /api/v1/integrations/{id}/execute`, `GET /api/v1/integrations/{id}/executions`, `GET /api/v1/integration-executions/{id}`
+
+### Webhooks (`/api/v1/webhooks`)
+- `POST /api/v1/webhooks/{provider}` — HMAC-SHA256 signature verification (`X-Webhook-Signature`) + `event_id` replay protection (`409 Conflict`)

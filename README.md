@@ -81,3 +81,11 @@ When `SEED_DEV_DATA=true` and the database has no organizations yet, `backend/ap
   - `WORKFLOW_API.md`
   - `WORKFLOW_SECURITY.md`
   - `WORKFLOW_TESTING.md`
+
+## Phase 7 — Human-in-the-Loop Governance & Enterprise Integrations
+
+- **Approval Centre (`/approvals`):** 10 configurable approval categories with risk levels (`low`, `medium`, `high`, `critical`), backend separation of duties (no self-approval), expiry enforcement, request-information loop, audit history, and automatic resumption of paused Phase 6 workflows upon approval.
+- **Enterprise Integrations (`/integrations`):** 7 modular connectors (Email, WhatsApp, CRM, ERP, Document Storage, Calendar, Ticketing) with encrypted credential storage (`v1:` vault envelopes, masked previews only), idempotency protection, retries, HMAC-SHA256 webhook validation with replay protection, and transparent `Sandbox (Simulated)` vs `Live` labeling.
+- **Documentation:**
+  - `HUMAN_APPROVAL_ARCHITECTURE.md`, `APPROVAL_POLICIES.md`, `APPROVAL_SECURITY.md`
+  - `INTEGRATION_ARCHITECTURE.md`, `CONNECTOR_SPECIFICATIONS.md`, `OAUTH_CONFIGURATION.md`, `WEBHOOK_DESIGN.md`, `INTEGRATION_TESTING.md`

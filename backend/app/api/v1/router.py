@@ -14,6 +14,7 @@ from . import (
     notifications,
     properties,
     tickets,
+    webhooks,
     workflows,
 )
 
@@ -31,6 +32,8 @@ for sub_router in [
     workflows.router,
     workflows.executions_router,
     integrations.router,
+    integrations.executions_router,
+    webhooks.router,
     analytics.router,
     notifications.router,
     admin.router,
