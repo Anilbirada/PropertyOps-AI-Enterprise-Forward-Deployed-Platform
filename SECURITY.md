@@ -20,3 +20,8 @@
 - `SecurityHeadersMiddleware`: `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Strict-Transport-Security`, `Referrer-Policy`, `Permissions-Policy`, `Cache-Control: no-store`, `X-Request-ID`.
 - `RateLimitMiddleware`: Sliding-window per-IP quota returning `429 Too Many Requests` with `Retry-After`.
 - Strict Pydantic v2 validation (`422`), SQLAlchemy parameterized queries (SQL injection prevention), and restricted CORS origins.
+
+## 5. Phase 4 RAG & Document Upload Security
+- **File Upload Validation (`validator.py`)**: Strict allowlist (`pdf`, `docx`, `txt`, `csv`, `xlsx`), MIME-to-extension verification, 25 MB size cap, filename sanitization, executable magic-byte blocking (`MZ`, `\x7fELF`), and isolated per-organization disk storage (files are never executed).
+- **Prompt Injection Defense (`qa_engine.py`)**: Detects and refuses instruction-override queries (e.g., system prompt extraction, RBAC bypass) and sanitizes untrusted document chunks before answer synthesis.
+- **Strict Grounding**: Returns an explicit insufficient-context notice instead of fabricating unverified business information.

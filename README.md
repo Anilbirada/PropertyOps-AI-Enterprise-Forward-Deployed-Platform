@@ -8,6 +8,12 @@ A production-oriented, multi-tenant enterprise SaaS platform for real estate & p
 - [AUTHENTICATION.md](AUTHENTICATION.md) — Argon2id hashing, JWT rotation/revocation, sessions, login history, and lockout
 - [RBAC_DESIGN.md](RBAC_DESIGN.md) — 5 enterprise roles, 29 granular permissions, and org-specific overrides
 - [DATABASE_DESIGN.md](DATABASE_DESIGN.md) — PostgreSQL tables, constraints, indexes, RLS policies, and Alembic migrations
+- [RAG_ARCHITECTURE.md](RAG_ARCHITECTURE.md) — End-to-end Phase 4 Enterprise RAG pipeline
+- [DOCUMENT_PROCESSING.md](DOCUMENT_PROCESSING.md) — PDF, DOCX, TXT, CSV, XLSX extraction, validation, and versioning
+- [EMBEDDING_DESIGN.md](EMBEDDING_DESIGN.md) — Configurable 384-dim embedding service & caching
+- [VECTOR_DATABASE.md](VECTOR_DATABASE.md) — PostgreSQL + pgvector HNSW storage & tenant isolation
+- [RETRIEVAL_DESIGN.md](RETRIEVAL_DESIGN.md) — Hybrid semantic + keyword retrieval, reranking, and deduplication
+- [AI_EVALUATION.md](AI_EVALUATION.md) — Measured RAG precision, recall, groundedness, latency, and token metrics
 - [API_SPECIFICATION.md](API_SPECIFICATION.md) — Complete `/api/v1` REST API contract
 - [SECURITY.md](SECURITY.md) — Security hardening, CSRF/cookies, tenant isolation, and rate limiting
 

@@ -30,6 +30,7 @@ from ..models import (
     Workflow,
     WorkflowExecution,
 )
+from ..services.rag.embeddings import get_embedding_service
 from ..services.rag_service import chunk_pages
 
 ALL_PERMISSIONS = [
@@ -211,13 +212,15 @@ def seed_dev_data(db: Session) -> None:
         ("Enterprise Maintenance SLA & Escalation Policy 2026", "Maintenance_SLA_Policy_2026.pdf", "SOP & Operations", 482300, "Maintenance triage, response SLAs, and spending approval thresholds.", "Critical maintenance incidents (HVAC chiller failures, life-safety alarms, power outages) require a 4-hour on-site response SLA. Repairs estimated above $2,500 require review in the Approval Centre."),
         ("Commercial Master Lease Renewal & Notice Guidelines", "Master_Lease_Renewal_Guidelines.pdf", "Lease Agreements", 615400, "Lease renewal notice periods and escalation clauses.", "Commercial enterprise tenants must submit written lease renewal intent at least 180 days prior to expiration. Annual base rent escalations default to 3.25% or CPI-U."),
     ]
+    embedder = get_embedding_service()
     for title, fname, cat, fsize, summary, full_text in seed_docs:
-        doc = KnowledgeDocument(organization_id=org.id, title=title, filename=fname, file_type="pdf", file_size=fsize, category=cat, status="indexed", uploaded_by="Anil Birada", summary=summary)
+        doc = KnowledgeDocument(organization_id=org.id, title=title, filename=fname, file_type="pdf", file_size=fsize, category=cat, status="indexed", uploaded_by="Anil Birada", summary=summary, embedding_model=embedder.model, embedding_dimensions=embedder.dimensions, processed_at=now)
         db.add(doc)
         db.flush()
         chunks = chunk_pages([(1, full_text)])
-        for ch in chunks:
-            db.add(DocumentChunk(organization_id=org.id, document_id=doc.id, chunk_index=ch["chunk_index"], content=ch["content"], page_number=ch["page_number"], token_count=ch["token_count"]))
+        vecs = embedder.embed_texts([c["content"] for c in chunks])
+        for ch, vec in zip(chunks, vecs):
+            db.add(DocumentChunk(organization_id=org.id, document_id=doc.id, chunk_index=ch["chunk_index"], content=ch["content"], section_title=ch["section_title"], source_location=ch["source_location"], page_number=ch["page_number"], token_count=ch["token_count"], content_hash=ch["content_hash"], embedding_model=embedder.model, embedding_dimensions=embedder.dimensions, embedding_vector=vec))
         doc.chunk_count = len(chunks)
 
     agents = seed_default_agents_for_org(db, org.id, now)

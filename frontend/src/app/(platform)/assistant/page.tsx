@@ -8,6 +8,9 @@ import {
   MessageSquarePlus,
   Send,
   Sparkles,
+  ThumbsDown,
+  ThumbsUp,
+  Trash2,
   User,
 } from "lucide-react";
 import { apiRequest } from "@/lib/api";
@@ -23,6 +26,8 @@ interface Citation {
   title: string;
   category: string;
   page: number;
+  section?: string;
+  source_location?: string;
   snippet: string;
   score: number;
 }
@@ -34,6 +39,9 @@ interface ChatMessage {
   citations: Citation[];
   agent_used: string;
   confidence: number;
+  total_tokens?: number;
+  latency_ms?: number;
+  feedback?: string | null;
   created_at: string;
 }
 
@@ -58,7 +66,7 @@ interface ConversationDetail {
 const SUGGESTED_PROMPTS = [
   "What is our SLA for critical HVAC incidents and when is approval required?",
   "What are the commercial lease renewal notice periods and CPI escalation caps?",
-  "When should an AI conversation be escalated to a human specialist?",
+  "What is our maintenance spend approval threshold?",
 ];
 
 function renderFormattedContent(text: string) {
@@ -90,11 +98,11 @@ export default function AssistantPage() {
 
   const loadConversations = useCallback(async (selectId?: number) => {
     try {
-      const list = await apiRequest<ConversationSummary[]>("/assistant/conversations");
+      const list = await apiRequest<ConversationSummary[]>("/ai/conversations");
       setConversations(list);
       const targetId = selectId ?? list[0]?.id;
       if (targetId) {
-        const detail = await apiRequest<ConversationDetail>(`/assistant/conversations/${targetId}`);
+        const detail = await apiRequest<ConversationDetail>(`/ai/conversations/${targetId}`);
         setActiveConv(detail);
       } else {
         setActiveConv(null);
@@ -113,10 +121,26 @@ export default function AssistantPage() {
 
   const selectConversation = async (id: number) => {
     try {
-      const detail = await apiRequest<ConversationDetail>(`/assistant/conversations/${id}`);
+      const detail = await apiRequest<ConversationDetail>(`/ai/conversations/${id}`);
       setActiveConv(detail);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Failed to open conversation");
+    }
+  };
+
+  const handleDeleteConversation = async (id: number, e: React.MouseEvent) => {
+    e.stopPropagation();
+    await apiRequest(`/ai/conversations/${id}`, { method: "DELETE" });
+    loadConversations();
+  };
+
+  const handleFeedback = async (msgId: number, feedback: "up" | "down") => {
+    await apiRequest(`/ai/messages/${msgId}/feedback`, {
+      method: "POST",
+      body: JSON.stringify({ feedback }),
+    });
+    if (activeConv) {
+      selectConversation(activeConv.id);
     }
   };
 
@@ -127,7 +151,7 @@ export default function AssistantPage() {
     setSending(true);
     setPrompt("");
     try {
-      const res = await apiRequest<{ conversation_id: number }>("/assistant/chat", {
+      const res = await apiRequest<{ conversation_id: number }>("/ai/chat", {
         method: "POST",
         body: JSON.stringify({
           conversation_id: activeConv?.id ?? null,
@@ -147,7 +171,7 @@ export default function AssistantPage() {
     if (!activeConv || escalateReason.trim().length < 3) return;
     setEscalating(true);
     try {
-      await apiRequest(`/assistant/conversations/${activeConv.id}/escalate`, {
+      await apiRequest(`/ai/conversations/${activeConv.id}/escalate`, {
         method: "POST",
         body: JSON.stringify({ reason: escalateReason.trim(), escalate_to: escalateTo }),
       });
@@ -172,7 +196,7 @@ export default function AssistantPage() {
             Enterprise AI Assistant
           </h1>
           <p className="mt-1 text-sm text-slate-500">
-            Document-grounded RAG question answering with verifiable source citations and human escalation.
+            Document-grounded hybrid RAG Q&A with page/section citations, prompt-injection defense, and feedback tracking.
           </p>
         </div>
         <div className="flex items-center gap-2.5">
@@ -203,26 +227,33 @@ export default function AssistantPage() {
           </p>
           <div className="space-y-1.5 overflow-y-auto flex-1">
             {conversations.map((c) => (
-              <button
+              <div
                 key={c.id}
-                type="button"
                 onClick={() => selectConversation(c.id)}
-                className={`w-full text-left rounded-xl p-3 transition-colors cursor-pointer border ${
+                className={`group w-full text-left rounded-xl p-3 transition-colors cursor-pointer border ${
                   activeConv?.id === c.id
                     ? "bg-blue-50/80 border-blue-200 text-blue-900"
                     : "bg-white border-transparent hover:bg-slate-50 text-slate-700"
                 }`}
               >
-                <p className="text-sm font-semibold line-clamp-1">{c.title}</p>
+                <div className="flex items-start justify-between gap-2">
+                  <p className="text-sm font-semibold line-clamp-1">{c.title}</p>
+                  <button
+                    type="button"
+                    onClick={(e) => handleDeleteConversation(c.id, e)}
+                    className="opacity-0 group-hover:opacity-100 text-slate-400 hover:text-rose-600 transition-opacity cursor-pointer"
+                    title="Delete conversation"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
                 <div className="mt-1.5 flex items-center justify-between gap-2">
                   <Badge variant={statusVariant(c.status)} className="text-[10px]">
                     {c.status}
                   </Badge>
-                  <span className="text-[11px] text-slate-400">
-                    {c.message_count} msgs
-                  </span>
+                  <span className="text-[11px] text-slate-400">{c.message_count} msgs</span>
                 </div>
-              </button>
+              </div>
             ))}
           </div>
         </div>
@@ -239,7 +270,7 @@ export default function AssistantPage() {
                   {activeConv ? activeConv.title : "New Enterprise RAG Inquiry"}
                 </p>
                 <p className="text-xs text-slate-500">
-                  Connected to Knowledge Base + Live Portfolio Database
+                  Hybrid Vector + Keyword Retrieval • Strict Grounded Citations
                 </p>
               </div>
             </div>
@@ -259,10 +290,10 @@ export default function AssistantPage() {
                   <Bot className="h-7 w-7" />
                 </div>
                 <h2 className="text-lg font-bold text-slate-900">
-                  Ask anything about your leases, SLAs, or operations
+                  Ask anything about your indexed business documents
                 </h2>
                 <p className="mt-1.5 text-sm text-slate-500">
-                  Every answer searches your indexed Knowledge Base and returns verified page-level citations.
+                  Answers are grounded strictly in your organization’s uploaded PDF, DOCX, TXT, CSV, and XLSX files with exact citations.
                 </p>
                 <div className="mt-6 space-y-2 text-left">
                   {SUGGESTED_PROMPTS.map((sp) => (
@@ -303,6 +334,12 @@ export default function AssistantPage() {
                         <span className="text-[11px] font-semibold text-slate-400">
                           Confidence {Math.round(m.confidence * 100)}%
                         </span>
+                        {m.latency_ms ? (
+                          <span className="text-[11px] text-slate-400">• {m.latency_ms}ms</span>
+                        ) : null}
+                        {m.total_tokens ? (
+                          <span className="text-[11px] text-slate-400">• {m.total_tokens} tokens</span>
+                        ) : null}
                       </div>
                     )}
                     <div className="whitespace-pre-line">{renderFormattedContent(m.content)}</div>
@@ -314,32 +351,52 @@ export default function AssistantPage() {
                           Verified Source Citations ({m.citations.length})
                         </p>
                         {m.citations.map((cit, idx) => (
-                          <div
-                            key={idx}
-                            className="rounded-xl bg-white border border-slate-200/80 p-2.5 text-xs"
-                          >
+                          <div key={idx} className="rounded-xl bg-white border border-slate-200/80 p-2.5 text-xs">
                             <div className="flex items-center justify-between gap-2">
-                              <span className="font-bold text-slate-900">
-                                {cit.title}
-                              </span>
+                              <span className="font-bold text-slate-900">{cit.title}</span>
                               <Badge variant="default">
-                                Page {cit.page} • {Math.round(cit.score * 100)}%
+                                {cit.source_location || `Page ${cit.page}`} • {Math.round(cit.score * 100)}%
                               </Badge>
                             </div>
-                            <p className="mt-1 text-slate-600 line-clamp-2">
-                              “{cit.snippet}”
-                            </p>
+                            <p className="mt-1 text-slate-600 line-clamp-2">“{cit.snippet}”</p>
                           </div>
                         ))}
                       </div>
                     )}
-                    <p
-                      className={`mt-2 text-[10px] ${
-                        m.role === "user" ? "text-blue-100" : "text-slate-400"
-                      }`}
-                    >
-                      {formatDateTime(m.created_at)}
-                    </p>
+
+                    <div className="mt-2.5 flex items-center justify-between gap-2">
+                      <p className={`text-[10px] ${m.role === "user" ? "text-blue-100" : "text-slate-400"}`}>
+                        {formatDateTime(m.created_at)}
+                      </p>
+                      {m.role === "assistant" && (
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => handleFeedback(m.id, "up")}
+                            className={`rounded-md p-1 transition-colors cursor-pointer ${
+                              m.feedback === "up"
+                                ? "bg-emerald-100 text-emerald-700"
+                                : "text-slate-400 hover:bg-slate-200/70 hover:text-slate-700"
+                            }`}
+                            title="Helpful answer"
+                          >
+                            <ThumbsUp className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleFeedback(m.id, "down")}
+                            className={`rounded-md p-1 transition-colors cursor-pointer ${
+                              m.feedback === "down"
+                                ? "bg-rose-100 text-rose-700"
+                                : "text-slate-400 hover:bg-slate-200/70 hover:text-slate-700"
+                            }`}
+                            title="Needs improvement"
+                          >
+                            <ThumbsDown className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      )}
+                    </div>
                   </div>
                   {m.role === "user" && (
                     <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600 border border-blue-100 mt-0.5">
@@ -351,12 +408,9 @@ export default function AssistantPage() {
             )}
           </div>
 
-          <form
-            onSubmit={handleSend}
-            className="border-t border-slate-100 p-4 bg-white flex items-center gap-3"
-          >
+          <form onSubmit={handleSend} className="border-t border-slate-100 p-4 bg-white flex items-center gap-3">
             <Input
-              placeholder="Ask about lease clauses, HVAC SLAs, approvals, or portfolio metrics..."
+              placeholder="Ask about lease clauses, HVAC SLAs, financial spreadsheets, or compliance policies..."
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
               disabled={sending}
@@ -378,30 +432,20 @@ export default function AssistantPage() {
       >
         <form onSubmit={handleEscalate} className="space-y-4">
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
-              Escalate To
-            </label>
-            <Input
-              value={escalateTo}
-              onChange={(e) => setEscalateTo(e.target.value)}
-              required
-            />
+            <label className="block text-xs font-semibold text-slate-700 mb-1">Escalate To</label>
+            <Input value={escalateTo} onChange={(e) => setEscalateTo(e.target.value)} required />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
-              Escalation Reason *
-            </label>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">Escalation Reason *</label>
             <Textarea
-              placeholder="Describe why human legal, financial, or operations review is required..."
+              placeholder="Describe why human review is required..."
               value={escalateReason}
               onChange={(e) => setEscalateReason(e.target.value)}
               required
             />
           </div>
           <div className="flex justify-end gap-2">
-            <Button type="button" variant="outline" onClick={() => setEscalateOpen(false)}>
-              Cancel
-            </Button>
+            <Button type="button" variant="outline" onClick={() => setEscalateOpen(false)}>Cancel</Button>
             <Button type="submit" disabled={escalating}>
               {escalating ? "Escalating..." : "Confirm Escalation"}
             </Button>

@@ -29,6 +29,16 @@ class Settings(BaseSettings):
     GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "")
     LLM_MODEL: str = os.getenv("LLM_MODEL", "gpt-4o-mini")
 
+    # Phase 4 RAG Configuration
+    RAG_UPLOAD_DIR: str = os.getenv("RAG_UPLOAD_DIR", "uploads")
+    RAG_MAX_UPLOAD_MB: int = int(os.getenv("RAG_MAX_UPLOAD_MB", "25"))
+    RAG_CHUNK_SIZE: int = int(os.getenv("RAG_CHUNK_SIZE", "650"))
+    RAG_CHUNK_OVERLAP: int = int(os.getenv("RAG_CHUNK_OVERLAP", "100"))
+    EMBEDDING_PROVIDER: str = os.getenv("EMBEDDING_PROVIDER", "local_dense_384")
+    EMBEDDING_MODEL: str = os.getenv("EMBEDDING_MODEL", "propertyops-dense-v1")
+    EMBEDDING_DIMENSIONS: int = int(os.getenv("EMBEDDING_DIMENSIONS", "384"))
+    RAG_MIN_SIMILARITY: float = float(os.getenv("RAG_MIN_SIMILARITY", "0.22"))
+
     SEED_DEV_DATA: bool = os.getenv("SEED_DEV_DATA", "true").lower() in ("true", "1", "yes")
 
     @property
