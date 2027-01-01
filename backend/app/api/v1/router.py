@@ -7,6 +7,7 @@ from . import (
     approvals,
     assistant,
     auth,
+    billing,
     customers,
     dashboard,
     enterprise,
@@ -43,6 +44,9 @@ for sub_router in [
     notifications.router,
     admin.router,
     enterprise.router,
+    billing.router,
+    billing.admin_billing_router,
+    billing.payment_webhook_router,
 ]:
     api_v1_router.include_router(sub_router)
 

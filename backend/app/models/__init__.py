@@ -45,6 +45,18 @@ from .observability import (
     MonitoringTrace,
 )
 from .enterprise_config import FeatureFlag, SupportOperationRecord, TenantConfiguration
+from .billing import (
+    BillingAccount,
+    InvoiceRecord,
+    MonthlyUsageSummary,
+    OrganizationSubscription,
+    PaymentRecord,
+    PaymentWebhookEvent,
+    PlanEntitlement,
+    SubscriptionHistory,
+    SubscriptionPlan,
+    UsageEvent,
+)
 
 __all__ = [
     "Organization",
@@ -105,4 +117,14 @@ __all__ = [
     "TenantConfiguration",
     "FeatureFlag",
     "SupportOperationRecord",
+    "SubscriptionPlan",
+    "PlanEntitlement",
+    "OrganizationSubscription",
+    "SubscriptionHistory",
+    "BillingAccount",
+    "PaymentRecord",
+    "InvoiceRecord",
+    "UsageEvent",
+    "MonthlyUsageSummary",
+    "PaymentWebhookEvent",
 ]

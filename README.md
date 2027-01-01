@@ -122,3 +122,10 @@ When `SEED_DEV_DATA=true` and the database has no organizations yet, `backend/ap
 - **Documentation:**
   - `ENTERPRISE_SCALABILITY.md`, `MULTI_TENANT_CONFIGURATION.md`, `CUSTOMER_CUSTOMIZATION.md`, `AI_CONFIGURATION.md`, `PERFORMANCE_OPTIMIZATION.md`
   - `RELIABILITY_ENGINEERING.md`, `FEATURE_FLAG_MANAGEMENT.md`, `CUSTOMER_IMPLEMENTATION_PLAYBOOK.md`, `SUPPORT_OPERATIONS.md`, `RELEASE_MANAGEMENT.md`
+
+## Phase 12 — Enterprise SaaS Productization, Subscriptions, Metering & Billing
+
+- **Billing & Subscriptions Dashboard (`/billing`):** Configurable plans (Starter, Professional, Business, Enterprise), subscription lifecycle (`trial`/`active`/`past_due`/`suspended`/`cancelled`/`expired`), sandbox Stripe/Razorpay adapter, downloadable invoices, metered AI usage, HMAC-SHA256 payment webhooks, and Super Admin SaaS endpoints.
+- **Documentation:**
+  - `SAAS_ARCHITECTURE.md`, `SUBSCRIPTION_MANAGEMENT.md`, `BILLING_ARCHITECTURE.md`, `PAYMENT_INTEGRATION.md`, `USAGE_METERING.md`
+  - `PLAN_ENTITLEMENTS.md`, `BILLING_SECURITY.md`, `BILLING_API.md`, `SAAS_ADMIN_GUIDE.md`
