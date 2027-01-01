@@ -16,7 +16,7 @@ router = APIRouter(prefix="/assistant", tags=["AI Assistant"])
 @router.get("/conversations")
 def list_conversations(
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_permissions("assistant:use")),
+    current_user: User = Depends(require_permissions("assistant.use")),
 ):
     repo = TenantRepository(db, AIConversation, current_user.organization_id)
     convs = repo.base_query().order_by(AIConversation.updated_at.desc()).limit(30).all()
@@ -37,7 +37,7 @@ def list_conversations(
 def get_conversation(
     conversation_id: int,
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_permissions("assistant:use")),
+    current_user: User = Depends(require_permissions("assistant.use")),
 ):
     repo = TenantRepository(db, AIConversation, current_user.organization_id)
     conv = repo.get_by_id(conversation_id)
@@ -74,7 +74,7 @@ def get_conversation(
 def chat_with_assistant(
     payload: ChatRequest,
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_permissions("assistant:use")),
+    current_user: User = Depends(require_permissions("assistant.use")),
 ):
     org_id = current_user.organization_id
     repo = TenantRepository(db, AIConversation, org_id)
@@ -135,7 +135,7 @@ def escalate_conversation(
     conversation_id: int,
     payload: EscalateRequest,
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_permissions("assistant:use")),
+    current_user: User = Depends(require_permissions("assistant.use")),
 ):
     repo = TenantRepository(db, AIConversation, current_user.organization_id)
     conv = repo.get_by_id(conversation_id)

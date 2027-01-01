@@ -16,7 +16,7 @@ router = APIRouter(prefix="/agents", tags=["AI Agents"])
 @router.get("")
 def list_agents(
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_permissions("agents:read")),
+    current_user: User = Depends(require_permissions("agents.view")),
 ):
     org_id = current_user.organization_id
     agents = (
@@ -73,7 +73,7 @@ def list_agent_executions(
     agent_id: int,
     limit: int = Query(default=25, ge=1, le=100),
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_permissions("agents:read")),
+    current_user: User = Depends(require_permissions("agents.view")),
 ):
     repo = TenantRepository(db, AIAgent, current_user.organization_id)
     agent = repo.get_by_id(agent_id)
@@ -116,7 +116,7 @@ def execute_agent(
     agent_id: int,
     payload: AgentExecuteRequest,
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_permissions("agents:execute")),
+    current_user: User = Depends(require_permissions("agents.manage")),
 ):
     repo = TenantRepository(db, AIAgent, current_user.organization_id)
     agent = repo.get_by_id(agent_id)
@@ -173,7 +173,7 @@ def update_agent_status(
     agent_id: int,
     payload: AgentStatusUpdate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_permissions("agents:execute")),
+    current_user: User = Depends(require_permissions("agents.manage")),
 ):
     repo = TenantRepository(db, AIAgent, current_user.organization_id)
     agent = repo.get_by_id(agent_id)

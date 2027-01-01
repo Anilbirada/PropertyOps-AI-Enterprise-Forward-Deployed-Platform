@@ -6,13 +6,14 @@ All protected endpoints require `Authorization: Bearer <access_token>` and enfor
 - `GET /api/v1/health` — Service health, version, environment.
 
 ## Authentication (`/api/v1/auth`)
-- `POST /api/v1/auth/register` — Register user (optionally creating a new isolated organization); returns `access_token`, `refresh_token`, and `user`.
-- `POST /api/v1/auth/login` — Authenticate with email/password; returns JWT access + refresh tokens.
-- `POST /api/v1/auth/refresh` — Validate and rotate refresh token (revokes previous refresh token).
-- `POST /api/v1/auth/logout` — Revoke current access token and optional refresh token in `revoked_tokens`.
-- `GET /api/v1/auth/me` — Return current authenticated user profile.
-- `POST /api/v1/auth/forgot-password` — Generate SHA-256 hashed time-limited reset token.
-- `POST /api/v1/auth/reset-password` — Verify reset token and securely update password hash.
+- `POST /api/v1/auth/register` — Register user (Argon2id hashing, optional isolated org creation); returns `access_token`, `refresh_token`, `session_id`, and `user` (with `permissions[]`); sets `HttpOnly`/`SameSite=Lax` refresh & CSRF cookies.
+- `POST /api/v1/auth/login` — Authenticate with brute-force lockout protection (`423`), disabled-account check (`403`), and `login_history` logging.
+- `POST /api/v1/auth/refresh` — Validate & rotate refresh token (with CSRF double-submit check for cookie auth).
+- `POST /api/v1/auth/logout` — Revoke access token, refresh token, and parent session.
+- `GET /api/v1/auth/me`, `PUT /api/v1/auth/profile`, `POST /api/v1/auth/change-password`.
+- `GET /api/v1/auth/sessions`, `DELETE /api/v1/auth/sessions/{session_id}` — List and remotely revoke active sessions.
+- `GET /api/v1/auth/login-history` — View user's login attempts and failure reasons.
+- `POST /api/v1/auth/forgot-password` & `POST /api/v1/auth/reset-password`.
 
 ## Executive Dashboard (`/api/v1/dashboard`)
 - `GET /api/v1/dashboard/overview` — Live DB-aggregated KPIs, property revenue chart, AI agent execution metrics, and recent activity.
@@ -62,4 +63,4 @@ All protected endpoints require `Authorization: Bearer <access_token>` and enfor
 - `GET /api/v1/integrations`, `PUT /api/v1/integrations/{id}`, `POST /api/v1/integrations/{id}/sync`
 - `GET /api/v1/notifications`, `PATCH /api/v1/notifications/{id}/read`
 - `GET /api/v1/analytics/overview`, `GET /api/v1/analytics/export?report_type=portfolio|customers|maintenance|agents`
-- `GET/POST /api/v1/admin/users`, `PUT /api/v1/admin/users/{id}`, `GET /api/v1/admin/roles`, `GET/PUT /api/v1/admin/organization`, `GET /api/v1/admin/audit-logs`
+- `GET/POST /api/v1/admin/users`, `PUT/DELETE /api/v1/admin/users/{id}`, `GET /api/v1/admin/roles`, `POST /api/v1/admin/permissions/override`, `GET/PUT /api/v1/admin/organization`, `GET /api/v1/admin/organizations` (Super Admin), `GET /api/v1/admin/audit-logs`

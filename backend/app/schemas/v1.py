@@ -49,6 +49,7 @@ class UserOut(ORMModel):
     department: str
     is_active: bool
     mfa_enabled: bool
+    permissions: List[str] = Field(default_factory=list)
     last_login: Optional[datetime] = None
     created_at: datetime
 
@@ -58,7 +59,25 @@ class AuthTokenResponse(BaseModel):
     refresh_token: str
     token_type: str = "bearer"
     expires_in: int
+    session_id: str = ""
     user: UserOut
+
+
+class ProfileUpdateRequest(BaseModel):
+    full_name: Optional[str] = Field(default=None, min_length=2, max_length=150)
+    department: Optional[str] = Field(default=None, max_length=100)
+    mfa_enabled: Optional[bool] = None
+
+
+class ChangePasswordRequest(BaseModel):
+    current_password: str = Field(..., min_length=1)
+    new_password: str = Field(..., min_length=8, max_length=128)
+
+
+class OrgPermissionOverrideRequest(BaseModel):
+    role_name: str
+    permission_code: str
+    granted: bool = True
 
 
 # --- Customers ---

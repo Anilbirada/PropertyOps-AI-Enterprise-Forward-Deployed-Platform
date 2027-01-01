@@ -23,10 +23,12 @@ def list_tickets(
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=10, ge=1, le=100),
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_permissions("tickets:read")),
+    current_user: User = Depends(require_permissions("tickets.view")),
 ):
     repo = TenantRepository(db, MaintenanceTicket, current_user.organization_id)
     q = repo.base_query()
+    if current_user.role == "customer":
+        q = q.filter(MaintenanceTicket.created_by_user_id == current_user.id)
     if search:
         term = f"%{search.strip()}%"
         q = q.filter(
@@ -51,12 +53,14 @@ def list_tickets(
 def get_ticket(
     ticket_id: int,
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_permissions("tickets:read")),
+    current_user: User = Depends(require_permissions("tickets.view")),
 ):
     repo = TenantRepository(db, MaintenanceTicket, current_user.organization_id)
     ticket = repo.get_by_id(ticket_id)
     if not ticket:
         raise HTTPException(status_code=404, detail="Maintenance ticket not found")
+    if current_user.role == "customer" and ticket.created_by_user_id != current_user.id:
+        raise HTTPException(status_code=403, detail="Access denied to another customer's ticket")
     return TicketOut.model_validate(ticket)
 
 
@@ -64,7 +68,7 @@ def get_ticket(
 def create_ticket(
     payload: TicketCreate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_permissions("tickets:write")),
+    current_user: User = Depends(require_permissions("tickets.create")),
 ):
     org_id = current_user.organization_id
     repo = TenantRepository(db, MaintenanceTicket, org_id)
@@ -91,6 +95,7 @@ def create_ticket(
     )
     ticket = MaintenanceTicket(
         organization_id=org_id,
+        created_by_user_id=current_user.id,
         ticket_number=ticket_number,
         status=initial_status,
         messages=[
@@ -153,7 +158,7 @@ def update_ticket(
     ticket_id: int,
     payload: TicketUpdate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_permissions("tickets:write")),
+    current_user: User = Depends(require_permissions("tickets.manage")),
 ):
     repo = TenantRepository(db, MaintenanceTicket, current_user.organization_id)
     ticket = repo.get_by_id(ticket_id)
@@ -181,12 +186,14 @@ def add_ticket_message(
     ticket_id: int,
     payload: TicketMessageCreate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_permissions("tickets:write")),
+    current_user: User = Depends(require_permissions("tickets.view")),
 ):
     repo = TenantRepository(db, MaintenanceTicket, current_user.organization_id)
     ticket = repo.get_by_id(ticket_id)
     if not ticket:
         raise HTTPException(status_code=404, detail="Maintenance ticket not found")
+    if current_user.role == "customer" and ticket.created_by_user_id != current_user.id:
+        raise HTTPException(status_code=403, detail="Access denied to another customer's ticket")
 
     msgs = list(ticket.messages or [])
     msgs.append(

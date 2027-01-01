@@ -104,22 +104,22 @@ def test_authentication_lifecycle_refresh_logout_and_reset(client: TestClient):
 
 
 def test_rbac_authorization_enforcement(client: TestClient):
-    analyst = _register_user(client, role="analyst", org_name=f"RbacOrg-{uuid.uuid4().hex[:6]}")
+    support = _register_user(client, role="support_agent", org_name=f"RbacOrg-{uuid.uuid4().hex[:6]}")
 
-    # Analyst can read dashboard and customers
-    assert client.get("/api/v1/dashboard/overview", headers=analyst["headers"]).status_code == 200
-    assert client.get("/api/v1/customers", headers=analyst["headers"]).status_code == 200
+    # Support agent can read dashboard and customers
+    assert client.get("/api/v1/dashboard/overview", headers=support["headers"]).status_code == 200
+    assert client.get("/api/v1/customers", headers=support["headers"]).status_code == 200
 
-    # Analyst is forbidden (403) from creating customers or accessing admin management
+    # Support agent is forbidden (403) from creating customers or accessing admin management
     assert (
         client.post(
             "/api/v1/customers",
-            headers=analyst["headers"],
+            headers=support["headers"],
             json={"name": "Blocked", "company": "Blocked Corp", "email": "blocked@example.com"},
         ).status_code
         == 403
     )
-    assert client.get("/api/v1/admin/users", headers=analyst["headers"]).status_code == 403
+    assert client.get("/api/v1/admin/users", headers=support["headers"]).status_code == 403
 
 
 def test_multi_tenant_organization_isolation(client: TestClient):

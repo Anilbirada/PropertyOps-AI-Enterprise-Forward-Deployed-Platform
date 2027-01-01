@@ -1,4 +1,14 @@
-from .identity import Organization, Permission, RevokedToken, Role, RolePermission, User
+from .identity import (
+    LoginHistory,
+    Organization,
+    OrganizationRolePermission,
+    Permission,
+    RevokedToken,
+    Role,
+    RolePermission,
+    User,
+    UserSession,
+)
 from .operations import Customer, MaintenanceTicket, Property, PropertyDocument
 from .ai_knowledge import AIAgent, AIConversation, AIMessage, AgentExecution, DocumentChunk, KnowledgeDocument
 from .governance import ApprovalRequest, AuditLog, Integration, Notification, Workflow, WorkflowExecution
@@ -10,6 +20,9 @@ __all__ = [
     "RolePermission",
     "User",
     "RevokedToken",
+    "OrganizationRolePermission",
+    "UserSession",
+    "LoginHistory",
     "Customer",
     "Property",
     "PropertyDocument",

@@ -26,11 +26,13 @@ Every operational, AI, workflow, governance, and audit table carries a non-null 
 | 16 | `notifications` | User & org-wide operational alerts | `ix_notifications_org_user_read` |
 | 17 | `audit_logs` | Immutable enterprise compliance log | `ix_audit_org_created`, indexed `action` |
 
-**Supporting Tables:** `role_permissions`, `revoked_tokens` (JWT `jti` revocation), `knowledge_documents`, `document_chunks`, and `ai_messages`.
+**Supporting & Phase 3 Security Tables:** `role_permissions`, `organization_role_permissions` (per-tenant permission overrides), `revoked_tokens` (JWT `jti` revocation), `user_sessions` (active/revoked sessions), `login_history` (successful & failed login audit), `knowledge_documents`, `document_chunks`, and `ai_messages`.
 
-## 3. Migrations (Alembic)
+## 3. PostgreSQL Row-Level Security (RLS) & Migrations (Alembic)
 
 All schema changes are managed with Alembic (`backend/alembic.ini` and `backend/migrations/`):
+- `010ed0710345_initial_enterprise_schema.py` — Creates the 17+ core multi-tenant tables, FKs, constraints, and indexes.
+- `a9f3c2d81e40_phase3_auth_rbac_rls.py` — Adds `user_sessions`, `login_history`, `organization_role_permissions`, `users.failed_login_attempts`, `users.locked_until`, `maintenance_tickets.created_by_user_id`, and enables PostgreSQL **Row-Level Security (`ENABLE ROW LEVEL SECURITY`)** with `tenant_isolation_<table>` policies on all tenant-scoped tables.
 
 ```bash
 cd backend

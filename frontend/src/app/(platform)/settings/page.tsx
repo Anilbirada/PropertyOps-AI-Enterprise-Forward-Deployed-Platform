@@ -73,7 +73,7 @@ export default function AdminSettingsPage() {
     full_name: "",
     email: "",
     password: "",
-    role: "operations_manager",
+    role: "property_manager",
     department: "Operations",
   });
 
@@ -455,11 +455,10 @@ export default function AdminSettingsPage() {
                 value={newUser.role}
                 onChange={(e) => setNewUser({ ...newUser, role: e.target.value })}
               >
-                <option value="admin">Platform Admin</option>
-                <option value="operations_manager">Operations Manager</option>
+                <option value="org_admin">Organization Admin</option>
                 <option value="property_manager">Property Manager</option>
-                <option value="analyst">AI & Business Analyst</option>
-                <option value="support_agent">Support Specialist</option>
+                <option value="support_agent">Support Agent</option>
+                <option value="customer">Customer / Tenant</option>
               </Select>
             </div>
             <div>

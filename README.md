@@ -5,9 +5,11 @@ A production-oriented, multi-tenant enterprise SaaS platform for real estate & p
 ## Documentation
 
 - [ARCHITECTURE.md](ARCHITECTURE.md) — System architecture, modular backend layout, and request lifecycle
-- [DATABASE_DESIGN.md](DATABASE_DESIGN.md) — 17+ PostgreSQL tables, constraints, indexes, and Alembic migrations
+- [AUTHENTICATION.md](AUTHENTICATION.md) — Argon2id hashing, JWT rotation/revocation, sessions, login history, and lockout
+- [RBAC_DESIGN.md](RBAC_DESIGN.md) — 5 enterprise roles, 29 granular permissions, and org-specific overrides
+- [DATABASE_DESIGN.md](DATABASE_DESIGN.md) — PostgreSQL tables, constraints, indexes, RLS policies, and Alembic migrations
 - [API_SPECIFICATION.md](API_SPECIFICATION.md) — Complete `/api/v1` REST API contract
-- [SECURITY.md](SECURITY.md) — Password hashing, JWT rotation/revocation, RBAC, tenant isolation, and rate limiting
+- [SECURITY.md](SECURITY.md) — Security hardening, CSRF/cookies, tenant isolation, and rate limiting
 
 ## Local Development Setup
 

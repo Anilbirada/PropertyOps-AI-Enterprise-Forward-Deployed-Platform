@@ -79,7 +79,7 @@ def list_approvals(
     status_filter: Optional[str] = Query(default=None, alias="status"),
     category: Optional[str] = Query(default=None),
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_permissions("approvals:read")),
+    current_user: User = Depends(require_permissions("approvals.view")),
 ):
     repo = TenantRepository(db, ApprovalRequest, current_user.organization_id)
     q = repo.base_query()
@@ -122,7 +122,7 @@ def approve_request(
     approval_id: int,
     payload: ApprovalActionNotes | None = None,
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_permissions("approvals:decide")),
+    current_user: User = Depends(require_permissions("approvals.manage")),
 ):
     return _process_decision(db, current_user, approval_id, "approved", payload.notes if payload else "")
 
@@ -132,6 +132,6 @@ def reject_request(
     approval_id: int,
     payload: ApprovalActionNotes | None = None,
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_permissions("approvals:decide")),
+    current_user: User = Depends(require_permissions("approvals.manage")),
 ):
     return _process_decision(db, current_user, approval_id, "rejected", payload.notes if payload else "")

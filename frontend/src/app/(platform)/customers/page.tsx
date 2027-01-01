@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Building2, Edit3, Eye, Mail, Phone, Plus, Search, Trash2, Users } from "lucide-react";
 import { apiRequest } from "@/lib/api";
+import { useAuth } from "@/lib/auth-context";
 import { formatCurrency, formatDateTime } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input, Select, Textarea } from "@/components/ui/input";
@@ -54,6 +55,8 @@ const EMPTY_FORM = {
 };
 
 export default function CustomersPage() {
+  const { hasPermission } = useAuth();
+  const canManage = hasPermission("customers.manage");
   const [data, setData] = useState<PaginatedCustomers | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -170,10 +173,12 @@ export default function CustomersPage() {
             Manage enterprise REIT accounts, institutional profiles, and portfolio values.
           </p>
         </div>
-        <Button onClick={openCreate}>
-          <Plus className="h-4 w-4" />
-          Add Customer
-        </Button>
+        {canManage && (
+          <Button onClick={openCreate}>
+            <Plus className="h-4 w-4" />
+            Add Customer
+          </Button>
+        )}
       </div>
 
       {/* Filters */}
@@ -291,23 +296,27 @@ export default function CustomersPage() {
                           >
                             <Eye className="h-4 w-4" />
                           </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            title="Edit Customer"
-                            onClick={() => openEdit(c)}
-                          >
-                            <Edit3 className="h-4 w-4" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            title="Delete Customer"
-                            className="text-rose-600 hover:text-rose-700 hover:bg-rose-50"
-                            onClick={() => handleDelete(c)}
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
+                          {canManage && (
+                            <>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                title="Edit Customer"
+                                onClick={() => openEdit(c)}
+                              >
+                                <Edit3 className="h-4 w-4" />
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                title="Delete Customer"
+                                className="text-rose-600 hover:text-rose-700 hover:bg-rose-50"
+                                onClick={() => handleDelete(c)}
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </>
+                          )}
                         </div>
                       </td>
                     </tr>

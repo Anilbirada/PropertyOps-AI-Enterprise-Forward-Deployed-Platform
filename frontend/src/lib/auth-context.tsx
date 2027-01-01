@@ -17,6 +17,7 @@ export interface AuthUser {
   department: string;
   is_active: boolean;
   mfa_enabled: boolean;
+  permissions: string[];
   last_login?: string | null;
   created_at: string;
 }
@@ -24,6 +25,7 @@ export interface AuthUser {
 interface AuthContextValue {
   user: AuthUser | null;
   loading: boolean;
+  hasPermission: (code: string) => boolean;
   login: (email: string, password: string) => Promise<void>;
   register: (payload: {
     full_name: string;
@@ -64,6 +66,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     refreshUser();
   }, [refreshUser]);
+
+  const hasPermission = useCallback(
+    (code: string) => {
+      if (!user) return false;
+      const perms = user.permissions || [];
+      return perms.includes("*") || perms.includes(code);
+    },
+    [user]
+  );
 
   const login = useCallback(async (email: string, password: string) => {
     const data = await apiRequest<{
@@ -111,7 +122,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         });
       }
     } catch {
-      // ignore logout network errors and clear local session
+      // clear local session even if backend token already expired
     } finally {
       setStoredTokens(null, null);
       setUser(null);
@@ -119,7 +130,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout, refreshUser }}>
+    <AuthContext.Provider
+      value={{ user, loading, hasPermission, login, register, logout, refreshUser }}
+    >
       {children}
     </AuthContext.Provider>
   );

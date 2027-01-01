@@ -22,7 +22,7 @@ def list_customers(
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=10, ge=1, le=100),
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_permissions("customers:read")),
+    current_user: User = Depends(require_permissions("customers.view")),
 ):
     repo = TenantRepository(db, Customer, current_user.organization_id)
     q = repo.base_query()
@@ -50,7 +50,7 @@ def list_customers(
 def get_customer(
     customer_id: int,
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_permissions("customers:read")),
+    current_user: User = Depends(require_permissions("customers.view")),
 ):
     repo = TenantRepository(db, Customer, current_user.organization_id)
     customer = repo.get_by_id(customer_id)
@@ -63,7 +63,7 @@ def get_customer(
 def create_customer(
     payload: CustomerCreate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_permissions("customers:write")),
+    current_user: User = Depends(require_permissions("customers.manage")),
 ):
     repo = TenantRepository(db, Customer, current_user.organization_id)
     if repo.base_query().filter(Customer.email == payload.email.lower()).first():
@@ -91,7 +91,7 @@ def update_customer(
     customer_id: int,
     payload: CustomerUpdate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_permissions("customers:write")),
+    current_user: User = Depends(require_permissions("customers.manage")),
 ):
     repo = TenantRepository(db, Customer, current_user.organization_id)
     customer = repo.get_by_id(customer_id)
@@ -120,7 +120,7 @@ def update_customer(
 def delete_customer(
     customer_id: int,
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_permissions("customers:write")),
+    current_user: User = Depends(require_permissions("customers.manage")),
 ):
     repo = TenantRepository(db, Customer, current_user.organization_id)
     customer = repo.get_by_id(customer_id)

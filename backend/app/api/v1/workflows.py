@@ -15,7 +15,7 @@ router = APIRouter(prefix="/workflows", tags=["Workflow Automation"])
 @router.get("")
 def list_workflows(
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_permissions("workflows:read")),
+    current_user: User = Depends(require_permissions("workflows.view")),
 ):
     org_id = current_user.organization_id
     wfs = db.query(Workflow).filter(Workflow.organization_id == org_id).order_by(Workflow.created_at.desc()).all()
@@ -66,7 +66,7 @@ def list_workflows(
 def create_workflow(
     payload: WorkflowCreate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_permissions("workflows:write")),
+    current_user: User = Depends(require_permissions("workflows.manage")),
 ):
     default_steps = payload.steps or [
         {"step": 1, "action": "Ingest operational event", "agent": "Workflow Automation Agent"},
@@ -103,7 +103,7 @@ def run_workflow(
     workflow_id: int,
     payload: WorkflowRunRequest,
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_permissions("workflows:write")),
+    current_user: User = Depends(require_permissions("workflows.manage")),
 ):
     repo = TenantRepository(db, Workflow, current_user.organization_id)
     wf = repo.get_by_id(workflow_id)
@@ -168,7 +168,7 @@ def run_workflow(
 def toggle_workflow(
     workflow_id: int,
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_permissions("workflows:write")),
+    current_user: User = Depends(require_permissions("workflows.manage")),
 ):
     repo = TenantRepository(db, Workflow, current_user.organization_id)
     wf = repo.get_by_id(workflow_id)

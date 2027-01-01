@@ -22,7 +22,7 @@ def list_documents(
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=10, ge=1, le=100),
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_permissions("knowledge:read")),
+    current_user: User = Depends(require_permissions("knowledge.view")),
 ):
     repo = TenantRepository(db, KnowledgeDocument, current_user.organization_id)
     q = repo.base_query()
@@ -49,7 +49,7 @@ async def upload_document(
     title: Optional[str] = Form(default=None),
     category: str = Form(default="SOP & Operations"),
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_permissions("knowledge:write")),
+    current_user: User = Depends(require_permissions("knowledge.manage")),
 ):
     filename = file.filename or "enterprise_document.txt"
     content_bytes = await file.read()
@@ -105,7 +105,7 @@ def search_knowledge(
     query: str = Query(..., min_length=2),
     top_k: int = Query(default=5, ge=1, le=20),
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_permissions("knowledge:read")),
+    current_user: User = Depends(require_permissions("knowledge.view")),
 ):
     results = retrieve_relevant_chunks(db, current_user.organization_id, query, top_k=top_k)
     return {"query": query, "results": results, "count": len(results)}
@@ -115,7 +115,7 @@ def search_knowledge(
 def delete_document(
     doc_id: int,
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_permissions("knowledge:write")),
+    current_user: User = Depends(require_permissions("knowledge.manage")),
 ):
     repo = TenantRepository(db, KnowledgeDocument, current_user.organization_id)
     doc = repo.get_by_id(doc_id)

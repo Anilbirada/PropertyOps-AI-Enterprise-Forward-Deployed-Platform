@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Building2, FileText, MapPin, Plus, Search, Trash2, UserCheck } from "lucide-react";
 import { apiRequest } from "@/lib/api";
+import { useAuth } from "@/lib/auth-context";
 import { formatCurrency } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/input";
@@ -62,6 +63,9 @@ const INITIAL_PROP = {
 };
 
 export default function PropertiesPage() {
+  const { hasPermission } = useAuth();
+  const canCreate = hasPermission("properties.create");
+  const canDelete = hasPermission("properties.delete");
   const [data, setData] = useState<PaginatedProperties | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -143,10 +147,12 @@ export default function PropertiesPage() {
             Portfolio asset directory with occupancy telemetry, owner/tenant details, and document vaults.
           </p>
         </div>
-        <Button onClick={() => setCreateOpen(true)}>
-          <Plus className="h-4 w-4" />
-          Add Property
-        </Button>
+        {canCreate && (
+          <Button onClick={() => setCreateOpen(true)}>
+            <Plus className="h-4 w-4" />
+            Add Property
+          </Button>
+        )}
       </div>
 
       {/* Filters */}
@@ -361,14 +367,18 @@ export default function PropertiesPage() {
             </div>
 
             <div className="flex justify-between items-center pt-3 border-t border-slate-100">
-              <Button
-                variant="destructive"
-                size="sm"
-                onClick={() => handleDelete(selected)}
-              >
-                <Trash2 className="h-4 w-4" />
-                Delete Property
-              </Button>
+              {canDelete ? (
+                <Button
+                  variant="destructive"
+                  size="sm"
+                  onClick={() => handleDelete(selected)}
+                >
+                  <Trash2 className="h-4 w-4" />
+                  Delete Property
+                </Button>
+              ) : (
+                <span />
+              )}
               <Button variant="outline" onClick={() => setSelected(null)}>
                 Close
               </Button>

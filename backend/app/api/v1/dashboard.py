@@ -24,7 +24,7 @@ router = APIRouter(prefix="/dashboard", tags=["Executive Dashboard"])
 @router.get("/overview")
 def get_dashboard_overview(
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_permissions("dashboard:read")),
+    current_user: User = Depends(require_permissions("dashboard.view")),
 ):
     org_id = current_user.organization_id
     settings = get_settings()
@@ -178,7 +178,7 @@ def get_dashboard_overview(
 def get_dashboard_activities(
     limit: int = Query(default=20, ge=1, le=100),
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_permissions("dashboard:read")),
+    current_user: User = Depends(require_permissions("dashboard.view")),
 ):
     org_id = current_user.organization_id
     logs = (

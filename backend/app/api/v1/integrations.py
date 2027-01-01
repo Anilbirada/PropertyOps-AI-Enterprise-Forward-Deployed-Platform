@@ -15,7 +15,7 @@ router = APIRouter(prefix="/integrations", tags=["Integrations"])
 @router.get("")
 def list_integrations(
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_permissions("integrations:read")),
+    current_user: User = Depends(require_permissions("integrations.view")),
 ):
     repo = TenantRepository(db, Integration, current_user.organization_id)
     items = repo.base_query().order_by(Integration.id.asc()).all()
@@ -43,7 +43,7 @@ def update_integration(
     integration_id: int,
     payload: IntegrationUpdate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_permissions("integrations:write")),
+    current_user: User = Depends(require_permissions("integrations.manage")),
 ):
     repo = TenantRepository(db, Integration, current_user.organization_id)
     item = repo.get_by_id(integration_id)
@@ -69,7 +69,7 @@ def update_integration(
 def sync_integration(
     integration_id: int,
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_permissions("integrations:write")),
+    current_user: User = Depends(require_permissions("integrations.manage")),
 ):
     repo = TenantRepository(db, Integration, current_user.organization_id)
     item = repo.get_by_id(integration_id)

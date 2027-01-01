@@ -15,8 +15,9 @@ export default function RegisterPage() {
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [role, setRole] = useState("operations_manager");
+  const [role, setRole] = useState("org_admin");
   const [department, setDepartment] = useState("Portfolio Operations");
+  const [organizationName, setOrganizationName] = useState("");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
@@ -39,6 +40,7 @@ export default function RegisterPage() {
         password,
         role,
         department,
+        organization_name: organizationName.trim() || undefined,
       });
       router.push("/dashboard");
     } catch (err: unknown) {
@@ -127,11 +129,10 @@ export default function RegisterPage() {
                   Access Role
                 </label>
                 <Select value={role} onChange={(e) => setRole(e.target.value)}>
-                  <option value="operations_manager">Operations Manager</option>
+                  <option value="org_admin">Organization Admin</option>
                   <option value="property_manager">Property Manager</option>
-                  <option value="analyst">AI & Business Analyst</option>
-                  <option value="support_agent">Support Specialist</option>
-                  <option value="admin">Platform Admin</option>
+                  <option value="support_agent">Support Agent</option>
+                  <option value="customer">Customer / Tenant</option>
                 </Select>
               </div>
               <div>
@@ -143,6 +144,17 @@ export default function RegisterPage() {
                   onChange={(e) => setDepartment(e.target.value)}
                 />
               </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                Organization Name (optional — creates an isolated tenant)
+              </label>
+              <Input
+                placeholder="Apex Commercial REIT"
+                value={organizationName}
+                onChange={(e) => setOrganizationName(e.target.value)}
+              />
             </div>
 
             <Button type="submit" className="w-full" size="lg" disabled={submitting}>

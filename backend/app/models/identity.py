@@ -92,6 +92,8 @@ class User(Base, TimestampMixin):
     department = Column(String(100), default="Operations", nullable=False)
     is_active = Column(Boolean, default=True, nullable=False)
     mfa_enabled = Column(Boolean, default=False, nullable=False)
+    failed_login_attempts = Column(Integer, default=0, nullable=False)
+    locked_until = Column(DateTime(timezone=True), nullable=True)
     reset_token_hash = Column(String(128), nullable=True)
     reset_token_expires_at = Column(DateTime(timezone=True), nullable=True)
     last_login = Column(DateTime(timezone=True), nullable=True)
@@ -108,3 +110,53 @@ class RevokedToken(Base, TimestampMixin):
     token_type = Column(String(20), nullable=False)  # access, refresh
     user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
     expires_at = Column(DateTime(timezone=True), nullable=False)
+
+
+class OrganizationRolePermission(Base, TimestampMixin):
+    """Organization-specific permission overrides for a role (grant or revoke)."""
+    __tablename__ = "organization_role_permissions"
+    __table_args__ = (
+        UniqueConstraint("organization_id", "role_id", "permission_id", name="uq_org_role_perm"),
+    )
+
+    id = Column(Integer, primary_key=True, index=True)
+    organization_id = Column(Integer, ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False, index=True)
+    role_id = Column(Integer, ForeignKey("roles.id", ondelete="CASCADE"), nullable=False, index=True)
+    permission_id = Column(Integer, ForeignKey("permissions.id", ondelete="CASCADE"), nullable=False, index=True)
+    granted = Column(Boolean, default=True, nullable=False)
+
+
+class UserSession(Base, TimestampMixin):
+    """Active and revoked user authentication sessions for refresh rotation & session management."""
+    __tablename__ = "user_sessions"
+    __table_args__ = (
+        Index("ix_sessions_org_user", "organization_id", "user_id"),
+    )
+
+    id = Column(Integer, primary_key=True, index=True)
+    session_id = Column(String(64), unique=True, index=True, nullable=False)
+    organization_id = Column(Integer, ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    refresh_jti = Column(String(120), index=True, nullable=False)
+    ip_address = Column(String(60), default="127.0.0.1", nullable=False)
+    user_agent = Column(String(300), default="", nullable=False)
+    is_revoked = Column(Boolean, default=False, nullable=False)
+    expires_at = Column(DateTime(timezone=True), nullable=False)
+    last_active_at = Column(DateTime(timezone=True), nullable=False)
+
+
+class LoginHistory(Base, TimestampMixin):
+    """Immutable log of successful and failed login attempts for security monitoring."""
+    __tablename__ = "login_history"
+    __table_args__ = (
+        Index("ix_login_history_org_user", "organization_id", "user_id"),
+    )
+
+    id = Column(Integer, primary_key=True, index=True)
+    organization_id = Column(Integer, ForeignKey("organizations.id", ondelete="CASCADE"), nullable=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True)
+    email = Column(String(200), index=True, nullable=False)
+    ip_address = Column(String(60), default="127.0.0.1", nullable=False)
+    user_agent = Column(String(300), default="", nullable=False)
+    success = Column(Boolean, default=False, nullable=False)
+    failure_reason = Column(String(200), default="", nullable=False)

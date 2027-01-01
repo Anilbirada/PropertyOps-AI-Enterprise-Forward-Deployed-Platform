@@ -38,7 +38,7 @@ def list_properties(
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=10, ge=1, le=100),
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_permissions("properties:read")),
+    current_user: User = Depends(require_permissions("properties.view")),
 ):
     repo = TenantRepository(db, Property, current_user.organization_id)
     q = repo.base_query()
@@ -67,7 +67,7 @@ def list_properties(
 def get_property(
     property_id: int,
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_permissions("properties:read")),
+    current_user: User = Depends(require_permissions("properties.view")),
 ):
     repo = TenantRepository(db, Property, current_user.organization_id)
     prop = repo.get_by_id(property_id)
@@ -80,7 +80,7 @@ def get_property(
 def create_property(
     payload: PropertyCreate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_permissions("properties:write")),
+    current_user: User = Depends(require_permissions("properties.create")),
 ):
     repo = TenantRepository(db, Property, current_user.organization_id)
     code_upper = payload.code.strip().upper()
@@ -112,7 +112,7 @@ def update_property(
     property_id: int,
     payload: PropertyUpdate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_permissions("properties:write")),
+    current_user: User = Depends(require_permissions("properties.update")),
 ):
     repo = TenantRepository(db, Property, current_user.organization_id)
     prop = repo.get_by_id(property_id)
@@ -139,7 +139,7 @@ def update_property(
 def delete_property(
     property_id: int,
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_permissions("properties:write")),
+    current_user: User = Depends(require_permissions("properties.delete")),
 ):
     repo = TenantRepository(db, Property, current_user.organization_id)
     prop = repo.get_by_id(property_id)

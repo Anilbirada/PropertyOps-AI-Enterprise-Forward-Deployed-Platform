@@ -23,7 +23,7 @@ router = APIRouter(prefix="/analytics", tags=["Analytics & Reports"])
 @router.get("/overview")
 def analytics_overview(
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_permissions("analytics:read")),
+    current_user: User = Depends(require_permissions("analytics.view")),
 ):
     org_id = current_user.organization_id
     agents = db.query(AIAgent).filter(AIAgent.organization_id == org_id).all()
@@ -102,7 +102,7 @@ def analytics_overview(
 def export_report(
     report_type: str = Query(default="portfolio", pattern="^(portfolio|customers|maintenance|agents)$"),
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_permissions("analytics:read")),
+    current_user: User = Depends(require_permissions("analytics.view")),
 ):
     org_id = current_user.organization_id
     buf = io.StringIO()
