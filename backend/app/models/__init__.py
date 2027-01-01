@@ -13,6 +13,16 @@ from .operations import Customer, MaintenanceTicket, Property, PropertyDocument
 from .ai_knowledge import AIAgent, AIConversation, AIMessage, AgentExecution, DocumentChunk, KnowledgeDocument
 from .governance import ApprovalRequest, AuditLog, Integration, Notification, Workflow, WorkflowExecution
 from .agent_runtime import AgentCheckpoint, AgentExecutionStep, AgentToolCall, ConversationMemory, LLMUsageRecord
+from .workflow_engine import (
+    WorkflowEdge,
+    WorkflowEvent,
+    WorkflowExecutionLog,
+    WorkflowExecutionStep,
+    WorkflowNode,
+    WorkflowSchedule,
+    WorkflowTrigger,
+    WorkflowVersion,
+)
 
 __all__ = [
     "Organization",
@@ -45,4 +55,12 @@ __all__ = [
     "AgentCheckpoint",
     "ConversationMemory",
     "LLMUsageRecord",
+    "WorkflowVersion",
+    "WorkflowNode",
+    "WorkflowEdge",
+    "WorkflowTrigger",
+    "WorkflowExecutionStep",
+    "WorkflowSchedule",
+    "WorkflowEvent",
+    "WorkflowExecutionLog",
 ]

@@ -68,3 +68,16 @@ docker compose up --build
 When `SEED_DEV_DATA=true` and the database has no organizations yet, `backend/app/database/seed.py` populates initial development records.
 - **Dev Admin Account:** `admin@propertyops.ai` / `Admin@123`
 - Set `SEED_DEV_DATA=false` and configure strong `JWT_SECRET_KEY`, `JWT_REFRESH_SECRET_KEY`, and PostgreSQL `DATABASE_URL` in production.
+
+## Phase 6 — Enterprise Workflow Automation Engine
+
+- **Visual Workflow Builder:** React Flow (`@xyflow/react`) drag-and-drop workflow studio at `/workflows` with KPI dashboard, 9 reusable node types, 5 production business templates, version history, and step-by-step execution timeline inspector.
+- **Execution Engine:** Sequential, conditional (`AND`/`OR`), branching, scheduled, event-triggered, and background workflows with retries, timeouts, cancellation, idempotency keys, and duplicate event protection.
+- **Documentation:**
+  - `WORKFLOW_ENGINE_ARCHITECTURE.md`
+  - `WORKFLOW_NODE_SPECIFICATIONS.md`
+  - `WORKFLOW_EXECUTION.md`
+  - `WORKFLOW_DATABASE_DESIGN.md`
+  - `WORKFLOW_API.md`
+  - `WORKFLOW_SECURITY.md`
+  - `WORKFLOW_TESTING.md`

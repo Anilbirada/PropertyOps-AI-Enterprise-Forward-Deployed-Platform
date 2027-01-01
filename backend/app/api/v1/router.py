@@ -29,6 +29,7 @@ for sub_router in [
     approvals.router,
     agents.router,
     workflows.router,
+    workflows.executions_router,
     integrations.router,
     analytics.router,
     notifications.router,

@@ -319,10 +319,45 @@ class AgentStatusUpdate(BaseModel):
 class WorkflowCreate(BaseModel):
     name: str = Field(..., min_length=3, max_length=200)
     description: str = ""
-    trigger_type: str = "event"
+    category: str = "operations"
+    trigger_type: str = "manual"
+    trigger_config: dict[str, Any] = Field(default_factory=dict)
     assigned_role: str = "Operations Manager"
-    requires_approval: bool = True
+    requires_approval: bool = False
+    status: str = Field(default="active", pattern="^(active|draft|paused)$")
     steps: List[dict[str, Any]] = Field(default_factory=list)
+    graph_json: Optional[dict[str, Any]] = None
+    change_notes: str = "Initial workflow version"
+
+
+class WorkflowUpdate(BaseModel):
+    name: Optional[str] = Field(default=None, min_length=3, max_length=200)
+    description: Optional[str] = None
+    category: Optional[str] = None
+    trigger_type: Optional[str] = None
+    trigger_config: Optional[dict[str, Any]] = None
+    assigned_role: Optional[str] = None
+    requires_approval: Optional[bool] = None
+    status: Optional[str] = Field(default=None, pattern="^(active|draft|paused)$")
+    steps: Optional[List[dict[str, Any]]] = None
+    graph_json: Optional[dict[str, Any]] = None
+    change_notes: str = "Updated workflow definition"
+
+
+class WorkflowValidateRequest(BaseModel):
+    graph_json: Optional[dict[str, Any]] = None
+    trigger_type: Optional[str] = None
+
+
+class WorkflowExecuteRequest(BaseModel):
+    input_data: dict[str, Any] = Field(default_factory=dict)
+    trigger_type: str = "manual"
+    idempotency_key: str = ""
+    event_key: str = ""
+    async_mode: bool = False
+    max_retries: int = Field(default=1, ge=0, le=5)
+    timeout_seconds: int = Field(default=30, ge=1, le=300)
+    scheduled_for: Optional[datetime] = None
 
 
 class WorkflowRunRequest(BaseModel):
