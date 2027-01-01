@@ -9,6 +9,7 @@ from . import (
     auth,
     customers,
     dashboard,
+    enterprise,
     integrations,
     knowledge,
     notifications,
@@ -41,6 +42,7 @@ for sub_router in [
     onboarding.router,
     notifications.router,
     admin.router,
+    enterprise.router,
 ]:
     api_v1_router.include_router(sub_router)
 

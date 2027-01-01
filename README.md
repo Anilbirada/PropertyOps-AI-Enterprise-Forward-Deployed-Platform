@@ -114,3 +114,11 @@ When `SEED_DEV_DATA=true` and the database has no organizations yet, `backend/ap
   - `FINAL_SYSTEM_ARCHITECTURE.md`, `END_TO_END_WORKFLOWS.md`, `CUSTOMER_ONBOARDING.md`, `USER_ACCEPTANCE_TESTING.md`
   - `SECURITY_ASSESSMENT.md`, `PERFORMANCE_REPORT.md`, `CUSTOMER_TRAINING.md`, `PRODUCTION_READINESS.md`
   - `RELEASE_NOTES.md`, `KNOWN_ISSUES.md`, `AI_FDE_CASE_STUDY.md`
+
+## Phase 11 — Enterprise Scalability, Multi-Customer Customization & Resilience
+
+- **Enterprise Configuration Console (`/enterprise`):** Organization-scoped branding, terminology, AI provider/model/RAG policies, custom agent instruction guardrails, token/request/document quotas, versioned feature flags, live circuit-breaker health, and customer implementation toolkit.
+- **Resilience & Support Ops:** `backend/app/services/resilience.py` (circuit breaker + exponential backoff retries) and `support_operation_records` tracking.
+- **Documentation:**
+  - `ENTERPRISE_SCALABILITY.md`, `MULTI_TENANT_CONFIGURATION.md`, `CUSTOMER_CUSTOMIZATION.md`, `AI_CONFIGURATION.md`, `PERFORMANCE_OPTIMIZATION.md`
+  - `RELIABILITY_ENGINEERING.md`, `FEATURE_FLAG_MANAGEMENT.md`, `CUSTOMER_IMPLEMENTATION_PLAYBOOK.md`, `SUPPORT_OPERATIONS.md`, `RELEASE_MANAGEMENT.md`

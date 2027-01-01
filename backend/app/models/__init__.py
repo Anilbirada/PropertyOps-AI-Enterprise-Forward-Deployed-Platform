@@ -44,6 +44,7 @@ from .observability import (
     IncidentRecord,
     MonitoringTrace,
 )
+from .enterprise_config import FeatureFlag, SupportOperationRecord, TenantConfiguration
 
 __all__ = [
     "Organization",
@@ -101,4 +102,7 @@ __all__ = [
     "ApplicationAlert",
     "IncidentRecord",
     "MonitoringTrace",
+    "TenantConfiguration",
+    "FeatureFlag",
+    "SupportOperationRecord",
 ]
