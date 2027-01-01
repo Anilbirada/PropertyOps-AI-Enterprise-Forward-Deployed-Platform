@@ -260,13 +260,25 @@ class KnowledgeDocumentOut(ORMModel):
     title: str
     filename: str
     file_type: str
+    mime_type: str = "application/pdf"
     file_size: int
+    content_hash: str = ""
+    version: int = 1
     category: str
     status: str
     chunk_count: int
     uploaded_by: str
     summary: str
+    embedding_model: str = "propertyops-dense-v1"
+    embedding_dimensions: int = 384
+    processing_error: str = ""
+    retry_count: int = 0
+    processed_at: Optional[datetime] = None
     created_at: datetime
+
+
+class MessageFeedbackRequest(BaseModel):
+    feedback: str = Field(..., pattern="^(up|down)$")
 
 
 # --- AI Assistant ---

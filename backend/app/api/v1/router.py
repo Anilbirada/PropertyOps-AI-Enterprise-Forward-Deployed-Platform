@@ -28,7 +28,6 @@ for sub_router in [
     knowledge.router,
     approvals.router,
     agents.router,
-    assistant.router,
     workflows.router,
     integrations.router,
     analytics.router,
@@ -36,3 +35,7 @@ for sub_router in [
     admin.router,
 ]:
     api_v1_router.include_router(sub_router)
+
+# Mount AI RAG Assistant under both /api/v1/ai (Phase 4 canonical) and /api/v1/assistant (backwards-compatible alias)
+api_v1_router.include_router(assistant.router, prefix="/ai")
+api_v1_router.include_router(assistant.router, prefix="/assistant")

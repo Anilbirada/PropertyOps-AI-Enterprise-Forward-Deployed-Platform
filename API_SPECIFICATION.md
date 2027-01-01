@@ -40,11 +40,15 @@ All protected endpoints require `Authorization: Bearer <access_token>` and enfor
 - `PUT /api/v1/tickets/{id}` — Update ticket status, assignment, or priority.
 - `POST /api/v1/tickets/{id}/messages` — Append staff/customer message to ticket thread.
 
-## Knowledge Base (`/api/v1/knowledge`)
-- `GET /api/v1/knowledge/documents` — Paginated indexed documents.
-- `POST /api/v1/knowledge/documents` — Multipart upload (PDF/TXT/MD), extraction, chunking, and RAG indexing.
-- `DELETE /api/v1/knowledge/documents/{id}` — Delete document and its chunks.
-- `GET /api/v1/knowledge/search` — Organization-isolated TF-IDF passage retrieval.
+## Knowledge Base & RAG (`/api/v1/knowledge`)
+- `GET /api/v1/knowledge/stats` — Dashboard KPIs (total, processed, processing, failed, storage bytes, total chunks).
+- `GET /api/v1/knowledge/documents` — Paginated library with `search`, `file_type`, `status`, and `category` filters.
+- `POST /api/v1/knowledge/documents` — Validated upload (PDF, DOCX, TXT, CSV, XLSX), duplicate SHA-256 detection, versioning, sync or `async_mode=true` background processing.
+- `GET /api/v1/knowledge/documents/{id}` — Full document metadata and indexed chunk previews.
+- `GET /api/v1/knowledge/documents/{id}/status` — Live ingestion status, version, chunk count, and error info.
+- `POST /api/v1/knowledge/documents/{id}/reprocess` — Idempotent re-chunking and re-embedding (increments version).
+- `DELETE /api/v1/knowledge/documents/{id}` — Deletes document, vector chunks, and stored file.
+- `GET /api/v1/knowledge/search` — Hybrid/semantic/keyword retrieval (`mode=hybrid|semantic|keyword`, `category`, `file_type`, `top_k`, `min_score`).
 
 ## Approval Centre (`/api/v1/approvals`)
 - `GET /api/v1/approvals` — List approval requests and pending/approved/rejected summary counts.
@@ -56,7 +60,7 @@ All protected endpoints require `Authorization: Bearer <access_token>` and enfor
 - `GET /api/v1/agents/{id}/executions` — List execution traces for a specific agent.
 - `POST /api/v1/agents/{id}/execute` — Execute agent with task directive (`agents:execute`).
 - `PATCH /api/v1/agents/{id}/status` — Pause/resume agent (`agents:execute`).
-- `GET /api/v1/assistant/conversations`, `GET /api/v1/assistant/conversations/{id}`, `POST /api/v1/assistant/chat`, `POST /api/v1/assistant/conversations/{id}/escalate`.
+- `POST /api/v1/ai/chat`, `GET /api/v1/ai/conversations`, `GET /api/v1/ai/conversations/{id}`, `DELETE /api/v1/ai/conversations/{id}`, `POST /api/v1/ai/messages/{id}/feedback`, `POST /api/v1/ai/conversations/{id}/escalate` (also aliased at `/api/v1/assistant/*`).
 
 ## Workflows, Integrations, Notifications, Analytics & Admin
 - `GET/POST /api/v1/workflows`, `POST /api/v1/workflows/{id}/run`, `PATCH /api/v1/workflows/{id}/toggle`

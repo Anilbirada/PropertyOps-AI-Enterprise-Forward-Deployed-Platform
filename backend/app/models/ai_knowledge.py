@@ -20,7 +20,9 @@ class KnowledgeDocument(Base, TimestampMixin):
     __tablename__ = "knowledge_documents"
     __table_args__ = (
         CheckConstraint("file_size >= 0", name="ck_kdoc_size_non_negative"),
+        CheckConstraint("version >= 1", name="ck_kdoc_version_positive"),
         Index("ix_kdocs_org_status", "organization_id", "status"),
+        Index("ix_kdocs_org_hash", "organization_id", "content_hash"),
     )
 
     id = Column(Integer, primary_key=True, index=True)
@@ -28,12 +30,22 @@ class KnowledgeDocument(Base, TimestampMixin):
     title = Column(String(250), nullable=False, index=True)
     filename = Column(String(255), nullable=False)
     file_type = Column(String(40), default="pdf", nullable=False)
+    mime_type = Column(String(120), default="application/pdf", nullable=False)
     file_size = Column(Integer, default=0, nullable=False)
+    content_hash = Column(String(64), default="", nullable=False, index=True)
+    version = Column(Integer, default=1, nullable=False)
+    storage_path = Column(String(500), default="", nullable=False)
     category = Column(String(80), default="SOP & Operations", nullable=False)
-    status = Column(String(40), default="indexed", nullable=False)
+    status = Column(String(40), default="indexed", nullable=False)  # queued, processing, indexed, failed
     chunk_count = Column(Integer, default=0, nullable=False)
     uploaded_by = Column(String(150), default="System", nullable=False)
     summary = Column(Text, default="", nullable=False)
+    metadata_json = Column(JSON, default=dict, nullable=False)
+    embedding_model = Column(String(100), default="propertyops-dense-v1", nullable=False)
+    embedding_dimensions = Column(Integer, default=384, nullable=False)
+    processing_error = Column(Text, default="", nullable=False)
+    retry_count = Column(Integer, default=0, nullable=False)
+    processed_at = Column(DateTime(timezone=True), nullable=True)
 
     chunks = relationship("DocumentChunk", back_populates="document", cascade="all, delete-orphan")
 
@@ -49,8 +61,15 @@ class DocumentChunk(Base, TimestampMixin):
     document_id = Column(Integer, ForeignKey("knowledge_documents.id", ondelete="CASCADE"), nullable=False, index=True)
     chunk_index = Column(Integer, default=0, nullable=False)
     content = Column(Text, nullable=False)
+    section_title = Column(String(200), default="", nullable=False)
     page_number = Column(Integer, default=1, nullable=False)
+    source_location = Column(String(200), default="Page 1", nullable=False)
     token_count = Column(Integer, default=0, nullable=False)
+    content_hash = Column(String(64), default="", nullable=False)
+    embedding_model = Column(String(100), default="propertyops-dense-v1", nullable=False)
+    embedding_dimensions = Column(Integer, default=384, nullable=False)
+    embedding_vector = Column(JSON, default=list, nullable=False)
+    metadata_json = Column(JSON, default=dict, nullable=False)
 
     document = relationship("KnowledgeDocument", back_populates="chunks")
 
@@ -80,8 +99,13 @@ class AIMessage(Base, TimestampMixin):
     role = Column(String(30), nullable=False)
     content = Column(Text, nullable=False)
     citations = Column(JSON, default=list, nullable=False)
-    agent_used = Column(String(100), default="Knowledge Retrieval Agent", nullable=False)
+    agent_used = Column(String(100), default="Enterprise RAG Engine", nullable=False)
     confidence = Column(Float, default=0.94, nullable=False)
+    prompt_tokens = Column(Integer, default=0, nullable=False)
+    completion_tokens = Column(Integer, default=0, nullable=False)
+    total_tokens = Column(Integer, default=0, nullable=False)
+    latency_ms = Column(Integer, default=0, nullable=False)
+    feedback = Column(String(20), nullable=True)  # up, down
 
     conversation = relationship("AIConversation", back_populates="messages")
 
