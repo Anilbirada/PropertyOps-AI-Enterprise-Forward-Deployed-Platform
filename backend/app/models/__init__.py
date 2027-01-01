@@ -12,6 +12,7 @@ from .identity import (
 from .operations import Customer, MaintenanceTicket, Property, PropertyDocument
 from .ai_knowledge import AIAgent, AIConversation, AIMessage, AgentExecution, DocumentChunk, KnowledgeDocument
 from .governance import ApprovalRequest, AuditLog, Integration, Notification, Workflow, WorkflowExecution
+from .agent_runtime import AgentCheckpoint, AgentExecutionStep, AgentToolCall, ConversationMemory, LLMUsageRecord
 
 __all__ = [
     "Organization",
@@ -39,4 +40,9 @@ __all__ = [
     "Integration",
     "Notification",
     "AuditLog",
+    "AgentExecutionStep",
+    "AgentToolCall",
+    "AgentCheckpoint",
+    "ConversationMemory",
+    "LLMUsageRecord",
 ]

@@ -13,7 +13,15 @@ A production-oriented, multi-tenant enterprise SaaS platform for real estate & p
 - [EMBEDDING_DESIGN.md](EMBEDDING_DESIGN.md) — Configurable 384-dim embedding service & caching
 - [VECTOR_DATABASE.md](VECTOR_DATABASE.md) — PostgreSQL + pgvector HNSW storage & tenant isolation
 - [RETRIEVAL_DESIGN.md](RETRIEVAL_DESIGN.md) — Hybrid semantic + keyword retrieval, reranking, and deduplication
-- [AI_EVALUATION.md](AI_EVALUATION.md) — Measured RAG precision, recall, groundedness, latency, and token metrics
+- [AI_EVALUATION.md](AI_EVALUATION.md) — Measured Phase 4 RAG precision, recall, groundedness, latency, and token metrics
+- [MULTI_AGENT_ARCHITECTURE.md](MULTI_AGENT_ARCHITECTURE.md) — Phase 5 Multi-Agent Supervisor architecture
+- [LANGGRAPH_DESIGN.md](LANGGRAPH_DESIGN.md) — LangGraph StateGraph nodes, conditional handoffs, recursion limits, and checkpoints
+- [AGENT_SPECIFICATIONS.md](AGENT_SPECIFICATIONS.md) — Specifications for all 5 specialist agents
+- [TOOL_REGISTRY.md](TOOL_REGISTRY.md) — Controlled read-only / draft-only RBAC tool registry
+- [LLM_PROVIDER_CONFIGURATION.md](LLM_PROVIDER_CONFIGURATION.md) — OpenAI, Gemini, Anthropic, and local enterprise provider config
+- [AGENT_MEMORY.md](AGENT_MEMORY.md) — Tenant/user-isolated conversation memory & checkpoint persistence
+- [AI_GUARDRAILS.md](AI_GUARDRAILS.md) — Prompt-injection defense, untrusted doc sanitization, and execution limits
+- [AGENT_EVALUATION.md](AGENT_EVALUATION.md) — Measured Phase 5 routing, tool-call, groundedness, latency, and token metrics
 - [API_SPECIFICATION.md](API_SPECIFICATION.md) — Complete `/api/v1` REST API contract
 - [SECURITY.md](SECURITY.md) — Security hardening, CSRF/cookies, tenant isolation, and rate limiting
 

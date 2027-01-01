@@ -25,3 +25,9 @@
 - **File Upload Validation (`validator.py`)**: Strict allowlist (`pdf`, `docx`, `txt`, `csv`, `xlsx`), MIME-to-extension verification, 25 MB size cap, filename sanitization, executable magic-byte blocking (`MZ`, `\x7fELF`), and isolated per-organization disk storage (files are never executed).
 - **Prompt Injection Defense (`qa_engine.py`)**: Detects and refuses instruction-override queries (e.g., system prompt extraction, RBAC bypass) and sanitizes untrusted document chunks before answer synthesis.
 - **Strict Grounding**: Returns an explicit insufficient-context notice instead of fabricating unverified business information.
+
+## 6. Phase 5 Multi-Agent & LangGraph Security
+- **Read-Only / Draft-Only Tool Boundary**: Agents invoke only validated read-only retrieval tools or structured draft generators (`prepare_ticket_draft`, `generate_support_summary`); automatic sensitive writes, vendor dispatches, arbitrary SQL, and unrestricted external API calls are prohibited.
+- **Per-Tool RBAC & Audit**: Every tool checks the current user's effective permissions before execution and logs outcomes (`success`, `denied`, `error`) to `agent_tool_calls`.
+- **No Silent Provider Switching**: External LLM providers (`openai`, `gemini`, `anthropic`) use environment-only credentials and raise explicit errors rather than silently switching vendors.
+- **Memory & Checkpoint Isolation**: `conversation_memory` and `agent_checkpoints` are strictly scoped by `organization_id` (and `user_id` for memory) with PostgreSQL RLS policies.
