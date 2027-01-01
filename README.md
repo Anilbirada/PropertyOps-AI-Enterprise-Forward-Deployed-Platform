@@ -89,3 +89,11 @@ When `SEED_DEV_DATA=true` and the database has no organizations yet, `backend/ap
 - **Documentation:**
   - `HUMAN_APPROVAL_ARCHITECTURE.md`, `APPROVAL_POLICIES.md`, `APPROVAL_SECURITY.md`
   - `INTEGRATION_ARCHITECTURE.md`, `CONNECTOR_SPECIFICATIONS.md`, `OAUTH_CONFIGURATION.md`, `WEBHOOK_DESIGN.md`, `INTEGRATION_TESTING.md`
+
+## Phase 8 — Enterprise AI Evaluation, Observability & Reliability Engineering
+
+- **Observability Centre (`/observability`):** System health, availability, live API latency/error rates, per-agent performance profiles, automated RAG evaluation benchmark runner, workflow & integration reliability, masked Trace Explorer, and deduplicated Alerts Centre.
+- **Prometheus & Grafana:** Live `GET /metrics` Prometheus exposition endpoint, `monitoring/prometheus.yml`, and 6 version-controlled Grafana dashboards under `monitoring/grafana/dashboards/`.
+- **Documentation:**
+  - `OBSERVABILITY_ARCHITECTURE.md`, `LANGFUSE_CONFIGURATION.md`, `OPENTELEMETRY_DESIGN.md`, `PROMETHEUS_METRICS.md`, `GRAFANA_DASHBOARDS.md`
+  - `AI_EVALUATION_FRAMEWORK.md`, `RAG_EVALUATION.md`, `COST_MONITORING.md`, `ALERTING_AND_INCIDENTS.md`, `MONITORING_SECURITY.md`

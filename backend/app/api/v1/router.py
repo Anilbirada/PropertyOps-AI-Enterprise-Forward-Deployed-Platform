@@ -12,6 +12,7 @@ from . import (
     integrations,
     knowledge,
     notifications,
+    observability,
     properties,
     tickets,
     webhooks,
@@ -35,6 +36,7 @@ for sub_router in [
     integrations.executions_router,
     webhooks.router,
     analytics.router,
+    observability.router,
     notifications.router,
     admin.router,
 ]:

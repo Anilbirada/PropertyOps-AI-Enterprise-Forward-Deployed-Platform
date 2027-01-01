@@ -34,6 +34,16 @@ from .governance_phase7 import (
     IntegrationExecution,
     WebhookEvent,
 )
+from .observability import (
+    AICostPricingConfig,
+    AIEvaluationDataset,
+    AIEvaluationResult,
+    AIEvaluationRun,
+    AIHumanFeedback,
+    ApplicationAlert,
+    IncidentRecord,
+    MonitoringTrace,
+)
 
 __all__ = [
     "Organization",
@@ -83,4 +93,12 @@ __all__ = [
     "IntegrationExecution",
     "WebhookEvent",
     "ExternalOperationRecord",
+    "AIEvaluationDataset",
+    "AIEvaluationRun",
+    "AIEvaluationResult",
+    "AIHumanFeedback",
+    "AICostPricingConfig",
+    "ApplicationAlert",
+    "IncidentRecord",
+    "MonitoringTrace",
 ]

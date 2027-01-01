@@ -1,0 +1,11 @@
+{
+  "title": "PropertyOps AI — RAG Retrieval & Citation Quality",
+  "uid": "propertyops-rag-v1",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "panels": [
+    {"id": 1, "title": "RAG Search API Volume", "type": "timeseries", "targets": [{"expr": "sum(rate(propertyops_http_requests_total{path=~\"/api/v1/(knowledge|ai).*\"}[5m]))"}]},
+    {"id": 2, "title": "RAG Endpoint Latency", "type": "gauge", "targets": [{"expr": "propertyops_http_request_duration_ms_sum / clamp_min(propertyops_http_request_duration_ms_count, 1)"}]}
+  ]
+}

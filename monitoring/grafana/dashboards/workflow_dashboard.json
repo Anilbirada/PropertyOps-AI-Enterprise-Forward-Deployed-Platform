@@ -1,0 +1,11 @@
+{
+  "title": "PropertyOps AI — Workflow Reliability",
+  "uid": "propertyops-workflows-v1",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "panels": [
+    {"id": 1, "title": "Workflow Execution Requests", "type": "timeseries", "targets": [{"expr": "sum(rate(propertyops_http_requests_total{path=~\"/api/v1/workflows.*\"}[5m]))"}]},
+    {"id": 2, "title": "Workflow Endpoint Error Rate", "type": "stat", "targets": [{"expr": "sum(propertyops_http_requests_total{path=~\"/api/v1/workflows.*\",status=~\"5..\"})"}]}
+  ]
+}

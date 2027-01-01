@@ -2,7 +2,8 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, PlainTextResponse
+from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 
 from .api.v1.router import api_v1_router
@@ -11,6 +12,8 @@ from .database.base import Base
 from .database.seed import ensure_rbac_catalog, seed_dev_data
 from .database.session import SessionLocal, engine
 from .middleware.security import RateLimitMiddleware, SecurityHeadersMiddleware
+from .services.observability.langfuse_bridge import langfuse_status
+from .services.observability.metrics import TelemetryMiddleware, metrics_registry
 import app.models  # noqa: F401
 
 settings = get_settings()
@@ -38,6 +41,7 @@ app = FastAPI(
 )
 
 app.add_middleware(SecurityHeadersMiddleware)
+app.add_middleware(TelemetryMiddleware)
 app.add_middleware(RateLimitMiddleware)
 app.add_middleware(
     CORSMiddleware,
@@ -92,6 +96,27 @@ def health_check():
         "environment": settings.ENVIRONMENT,
         "dev_seed_enabled": settings.SEED_DEV_DATA,
     }
+
+
+@app.get("/api/v1/health/dependencies", tags=["Health"])
+def dependency_health_check():
+    db_ok = True
+    try:
+        with engine.connect() as conn:
+            conn.execute(text("SELECT 1"))
+    except Exception:
+        db_ok = False
+    return {
+        "status": "healthy" if db_ok else "degraded",
+        "database": {"healthy": db_ok, "dialect": engine.dialect.name},
+        "observability": langfuse_status(),
+        "metrics_endpoint": "/metrics",
+    }
+
+
+@app.get("/metrics", tags=["Observability"], response_class=PlainTextResponse)
+def prometheus_metrics():
+    return PlainTextResponse(metrics_registry.to_prometheus_text(), media_type="text/plain; version=0.0.4")
 
 
 app.include_router(api_v1_router, prefix=settings.API_V1_PREFIX)

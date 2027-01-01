@@ -1,0 +1,11 @@
+{
+  "title": "PropertyOps AI — Multi-Agent Performance",
+  "uid": "propertyops-agents-v1",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "panels": [
+    {"id": 1, "title": "Agent Execution Volume", "type": "timeseries", "targets": [{"expr": "propertyops_llm_requests_total"}]},
+    {"id": 2, "title": "Agent Token Consumption", "type": "timeseries", "targets": [{"expr": "sum by (direction) (propertyops_llm_tokens_total)"}]}
+  ]
+}

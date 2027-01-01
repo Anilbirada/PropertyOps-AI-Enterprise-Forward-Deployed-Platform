@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  Activity,
   BarChart3,
   BookOpen,
   Bot,
@@ -51,6 +52,7 @@ const NAV_GROUPS = [
       { href: "/workflows", label: "Workflow Automation", icon: GitBranch, perm: "workflows.view" },
       { href: "/approvals", label: "Approval Centre", icon: CheckCircle2, perm: "approvals.view" },
       { href: "/integrations", label: "Integrations", icon: Plug, perm: "integrations.view" },
+      { href: "/observability", label: "Observability & Evals", icon: Activity, perm: "analytics.view" },
       { href: "/analytics", label: "Analytics & Reports", icon: BarChart3, perm: "analytics.view" },
       { href: "/settings", label: "Admin Settings", icon: Settings, perm: "users.view" },
     ],

@@ -698,6 +698,34 @@ def execute_langgraph_chat(
             selected_agent=selected_slug,
         )
 
+    # Phase 8: Record correlated LangGraph observability trace (masked, failure-safe)
+    try:
+        from ..observability.langfuse_bridge import record_trace
+
+        record_trace(
+            db=db,
+            org_id=org_id,
+            span_type="langgraph",
+            name=f"LangGraph:{selected_slug}",
+            trace_id=tid,
+            agent_slug=selected_slug,
+            provider=final_state.get("provider", llm_client.provider),
+            model_name=final_state.get("model", llm_client.model),
+            status="ok" if final_state.get("status") == "completed" else "error",
+            duration_ms=total_ms,
+            input_tokens=int(final_state.get("prompt_tokens", 0)),
+            output_tokens=int(final_state.get("completion_tokens", 0)),
+            metadata={
+                "execution_id": exec_row.id if default_agent else None,
+                "steps": [s["node_name"] for s in final_state.get("steps", [])],
+                "handoff_agent": final_state.get("handoff_agent"),
+                "tool_count": len(final_state.get("tool_calls", [])),
+            },
+            error_message=final_state.get("error_message", ""),
+        )
+    except Exception:
+        pass
+
     db.commit()
 
     return {

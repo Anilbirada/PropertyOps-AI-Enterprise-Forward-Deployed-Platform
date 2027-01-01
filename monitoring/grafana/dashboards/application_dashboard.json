@@ -1,0 +1,13 @@
+{
+  "title": "PropertyOps AI — Application Health & API Performance",
+  "uid": "propertyops-app-v1",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "15s",
+  "panels": [
+    {"id": 1, "title": "Total HTTP Requests", "type": "stat", "targets": [{"expr": "sum(propertyops_http_requests_total)"}]},
+    {"id": 2, "title": "Server 5xx Error Count", "type": "stat", "targets": [{"expr": "propertyops_http_errors_total"}]},
+    {"id": 3, "title": "Average API Latency (ms)", "type": "gauge", "targets": [{"expr": "propertyops_http_request_duration_ms_sum / clamp_min(propertyops_http_request_duration_ms_count, 1)"}]},
+    {"id": 4, "title": "Requests by Route & Status", "type": "timeseries", "targets": [{"expr": "sum by (path, status) (rate(propertyops_http_requests_total[5m]))"}]}
+  ]
+}

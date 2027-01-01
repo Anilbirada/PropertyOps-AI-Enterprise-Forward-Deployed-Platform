@@ -1,0 +1,12 @@
+{
+  "title": "PropertyOps AI — LLM Usage, Latency & Cost",
+  "uid": "propertyops-llm-v1",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "15s",
+  "panels": [
+    {"id": 1, "title": "Total LLM Requests", "type": "stat", "targets": [{"expr": "propertyops_llm_requests_total"}]},
+    {"id": 2, "title": "Input vs Output Tokens", "type": "timeseries", "targets": [{"expr": "propertyops_llm_tokens_total"}]},
+    {"id": 3, "title": "Estimated Cumulative AI Cost (USD)", "type": "stat", "targets": [{"expr": "propertyops_llm_estimated_cost_usd_total"}]}
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "title": "PropertyOps AI — Enterprise Integration Health",
+  "uid": "propertyops-integrations-v1",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "panels": [
+    {"id": 1, "title": "Integration & Webhook Traffic", "type": "timeseries", "targets": [{"expr": "sum(rate(propertyops_http_requests_total{path=~\"/api/v1/(integrations|webhooks).*\"}[5m]))"}]},
+    {"id": 2, "title": "Integration Upstream 5xx Failures", "type": "stat", "targets": [{"expr": "sum(propertyops_http_requests_total{path=~\"/api/v1/integrations.*\",status=~\"5..\"})"}]}
+  ]
+}
