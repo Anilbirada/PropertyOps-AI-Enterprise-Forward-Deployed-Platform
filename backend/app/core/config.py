@@ -27,7 +27,13 @@ class Settings(BaseSettings):
 
     OPENAI_API_KEY: str = os.getenv("OPENAI_API_KEY", "")
     GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "")
-    LLM_MODEL: str = os.getenv("LLM_MODEL", "gpt-4o-mini")
+    ANTHROPIC_API_KEY: str = os.getenv("ANTHROPIC_API_KEY", "")
+    LLM_PROVIDER: str = os.getenv("LLM_PROVIDER", "local_enterprise")  # local_enterprise | openai | gemini | anthropic
+    LLM_MODEL: str = os.getenv("LLM_MODEL", "propertyops-grounded-v1")
+    LLM_TIMEOUT_SECONDS: int = int(os.getenv("LLM_TIMEOUT_SECONDS", "20"))
+    LLM_MAX_RETRIES: int = int(os.getenv("LLM_MAX_RETRIES", "2"))
+    AGENT_RECURSION_LIMIT: int = int(os.getenv("AGENT_RECURSION_LIMIT", "8"))
+    AGENT_MEMORY_RETENTION_DAYS: int = int(os.getenv("AGENT_MEMORY_RETENTION_DAYS", "30"))
 
     # Phase 4 RAG Configuration
     RAG_UPLOAD_DIR: str = os.getenv("RAG_UPLOAD_DIR", "uploads")

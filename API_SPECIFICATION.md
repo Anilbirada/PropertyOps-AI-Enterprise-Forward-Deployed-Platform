@@ -56,13 +56,12 @@ All protected endpoints require `Authorization: Bearer <access_token>` and enfor
 - `POST /api/v1/approvals/{id}/reject` — Reject request (`approvals:decide`), record reviewer & audit trail.
 
 ## AI Agents (`/api/v1/agents`) & Assistant (`/api/v1/ai`)
-- `GET /api/v1/agents` — List 5 enterprise AI agents and recent executions.
-- `GET /api/v1/agents/tools` — List registered tenant-scoped enterprise agent tools.
-- `GET /api/v1/agents/metrics` — Live observability metrics (active agents, total executions, success rate, avg latency, registered tools).
-- `POST /api/v1/agents/orchestrate` — Execute the Multi-Agent Supervisor Graph across specialist agents, live tools, and HITL approval gates (`agents.manage`).
-- `GET /api/v1/agents/{id}/executions` — List execution traces for a specific agent.
-- `POST /api/v1/agents/{id}/execute` — Execute single specialist agent (`agents.manage`).
-- `PATCH /api/v1/agents/{id}/status` — Pause/resume agent (`agents.manage`).
+- `POST /api/v1/agents/chat` — Primary LangGraph StateGraph multi-agent routing endpoint with memory, checkpoints, RBAC read-only tools, and token tracking.
+- `GET /api/v1/agents` & `GET /api/v1/agents/{agent_id}` — List/inspect the 5 specialist agent definitions, responsibilities, provider/model configs, and permissions.
+- `GET /api/v1/agents/executions`, `GET /api/v1/agents/executions/{execution_id}`, `GET /api/v1/agents/executions/{execution_id}/steps` — Execution monitor, tool call audit, checkpoints, and step-by-step traces.
+- `GET /api/v1/agents/usage` & `GET /api/v1/agents/health` — Live token usage, cost estimation, category analytics, and LLM provider availability.
+- `GET /api/v1/agents/tools` — Controlled read-only / draft-only tool registry.
+- `POST /api/v1/agents/{agent_id}/test`, `POST /api/v1/agents/{agent_id}/execute`, `PATCH /api/v1/agents/{agent_id}/status`.
 - `POST /api/v1/ai/chat`, `GET /api/v1/ai/conversations`, `GET /api/v1/ai/conversations/{id}`, `DELETE /api/v1/ai/conversations/{id}`, `POST /api/v1/ai/messages/{id}/feedback`, `POST /api/v1/ai/conversations/{id}/escalate` (also aliased at `/api/v1/assistant/*`).
 
 ## Workflows, Integrations, Notifications, Analytics & Admin

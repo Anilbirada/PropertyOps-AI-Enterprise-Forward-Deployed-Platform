@@ -1,19 +1,18 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
 import {
   Activity,
-  ArrowUpRight,
+  AlertCircle,
   CheckCircle2,
   Cpu,
   Pause,
   Play,
   RefreshCw,
-  ShieldAlert,
+  ShieldCheck,
   Sparkles,
   Terminal,
-  Wrench,
+  Zap,
 } from "lucide-react";
 import { apiRequest } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
@@ -31,53 +30,83 @@ interface AgentItem {
   agent_type: string;
   description: string;
   status: string;
+  provider: string;
   model: string;
+  responsibilities: string[];
+  required_permissions: string[];
   total_executions: number;
   success_rate: number;
   avg_latency_ms: number;
   capabilities: string[];
-  last_run_at?: string | null;
 }
 
-interface AgentExecution {
+interface ExecutionItem {
   id: number;
-  agent_id: number;
   agent_name: string;
+  selected_agent_slug: string;
+  request_category: string;
   trigger_input: string;
   output_summary: string;
-  steps_trace: Array<{ node: string; status: string; detail: string }>;
   status: string;
+  error_message: string;
   latency_ms: number;
+  total_tokens: number;
   triggered_by: string;
   created_at: string;
 }
 
-interface AgentMetrics {
-  total_agents: number;
-  active_agents: number;
-  total_executions: number;
-  avg_success_rate: number;
-  avg_latency_ms: number;
-  registered_tools: number;
+interface UsageData {
+  summary: {
+    total_agents: number;
+    active_agents: number;
+    total_executions: number;
+    successful_executions: number;
+    failed_executions: number;
+    success_rate: number;
+    avg_latency_ms: number;
+    total_tokens: number;
+    estimated_cost_usd: number;
+  };
+  by_category: Array<{ category: string; count: number }>;
+  by_agent: Array<{ agent: string; runs: number; tokens: number; failures: number }>;
 }
 
-interface OrchestrationResult {
-  execution_id: number | null;
-  goal: string;
+interface HealthData {
   status: string;
-  selected_agents: string[];
-  tool_calls: Array<{ agent: string; tool: string; result: Record<string, unknown> }>;
-  steps_trace: Array<{ node: string; status: string; detail: string }>;
-  requires_approval: boolean;
-  approval_id?: number | null;
-  final_output: string;
+  langgraph_engine: string;
+  llm_providers: { active_provider: string; active_model: string };
+}
+
+interface ChatResult {
+  execution_id: number | null;
+  thread_id: string;
+  selected_agent: string;
+  handoff_agent?: string | null;
+  request_category: string;
+  status: string;
+  response: string;
+  citations: Array<{ title: string; source_location: string; score: number }>;
+  tool_calls: Array<{ tool: string; status: string; permission_checked: string }>;
+  steps: Array<{ step_order: number; node_name: string; status: string; detail: string; duration_ms: number }>;
+  usage: { provider: string; model: string; total_tokens: number };
   latency_ms: number;
 }
 
-const SAMPLE_GOALS = [
-  "Triage critical HVAC maintenance tickets, verify 4-hour SLA policy, and route $4,850 repair for approval",
-  "Check CRM and ERP integration health and compile an executive portfolio KPI report",
-  "Search commercial lease renewal policy and summarize active workflow approval gates",
+interface StepDetail {
+  id: number;
+  step_order: number;
+  node_name: string;
+  agent_slug: string;
+  status: string;
+  output_summary: string;
+  duration_ms: number;
+}
+
+const SAMPLE_PROMPTS = [
+  "Chiller plant #2 is leaking water and overheating at One Hudson Financial Tower — triage urgency and prepare a ticket draft",
+  "What is our commercial lease renewal notice period according to policy documents?",
+  "Generate an executive portfolio KPI report with occupancy and monthly recurring revenue",
+  "Check which CRM, ERP, and BMS integrations are currently connected or unavailable",
 ];
 
 export default function AgentsPage() {
@@ -85,207 +114,227 @@ export default function AgentsPage() {
   const canManage = hasPermission("agents.manage");
 
   const [agents, setAgents] = useState<AgentItem[]>([]);
-  const [executions, setExecutions] = useState<AgentExecution[]>([]);
-  const [metrics, setMetrics] = useState<AgentMetrics | null>(null);
+  const [executions, setExecutions] = useState<ExecutionItem[]>([]);
+  const [usage, setUsage] = useState<UsageData | null>(null);
+  const [health, setHealth] = useState<HealthData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  const [goal, setGoal] = useState("");
-  const [orchestrating, setOrchestrating] = useState(false);
-  const [orchResult, setOrchResult] = useState<OrchestrationResult | null>(null);
+  const [chatInput, setChatInput] = useState("");
+  const [threadId, setThreadId] = useState<string | null>(null);
+  const [chatting, setChatting] = useState(false);
+  const [chatResult, setChatResult] = useState<ChatResult | null>(null);
 
-  const [runTarget, setRunTarget] = useState<AgentItem | null>(null);
-  const [taskInput, setTaskInput] = useState("");
-  const [running, setRunning] = useState(false);
-  const [selectedTrace, setSelectedTrace] = useState<AgentExecution | null>(null);
+  const [testTarget, setTestTarget] = useState<AgentItem | null>(null);
+  const [testPrompt, setTestPrompt] = useState("");
+  const [testing, setTesting] = useState(false);
 
-  const loadAgents = useCallback(async () => {
+  const [inspectExec, setInspectExec] = useState<ExecutionItem | null>(null);
+  const [inspectSteps, setInspectSteps] = useState<StepDetail[]>([]);
+
+  const loadAll = useCallback(async () => {
     setLoading(true);
     setError("");
     try {
-      const [aRes, mRes] = await Promise.all([
-        apiRequest<{ agents: AgentItem[]; executions: AgentExecution[] }>("/agents"),
-        apiRequest<AgentMetrics>("/agents/metrics"),
+      const [aRes, eRes, uRes, hRes] = await Promise.all([
+        apiRequest<{ agents: AgentItem[] }>("/agents"),
+        apiRequest<{ items: ExecutionItem[] }>("/agents/executions?limit=20"),
+        apiRequest<UsageData>("/agents/usage"),
+        apiRequest<HealthData>("/agents/health"),
       ]);
       setAgents(aRes.agents);
-      setExecutions(aRes.executions);
-      setMetrics(mRes);
+      setExecutions(eRes.items);
+      setUsage(uRes);
+      setHealth(hRes);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Failed to load AI agents");
+      setError(err instanceof Error ? err.message : "Failed to load AI Agent Management");
     } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    loadAgents();
-  }, [loadAgents]);
+    loadAll();
+  }, [loadAll]);
 
-  const handleOrchestrate = async (e?: React.FormEvent, overrideGoal?: string) => {
+  const handleAgentChat = async (e?: React.FormEvent, overrideMsg?: string) => {
     if (e) e.preventDefault();
-    const targetGoal = (overrideGoal ?? goal).trim();
-    if (targetGoal.length < 3 || orchestrating) return;
-    setOrchestrating(true);
-    setGoal(targetGoal);
+    const msg = (overrideMsg ?? chatInput).trim();
+    if (!msg || chatting) return;
+    setChatting(true);
+    setChatInput(msg);
     try {
-      const res = await apiRequest<OrchestrationResult>("/agents/orchestrate", {
+      const res = await apiRequest<ChatResult>("/agents/chat", {
         method: "POST",
-        body: JSON.stringify({ goal: targetGoal }),
+        body: JSON.stringify({ message: msg, thread_id: threadId }),
       });
-      setOrchResult(res);
-      loadAgents();
+      setChatResult(res);
+      setThreadId(res.thread_id);
+      loadAll();
     } catch (err: unknown) {
-      alert(err instanceof Error ? err.message : "Orchestration failed");
+      alert(err instanceof Error ? err.message : "Agent chat failed");
     } finally {
-      setOrchestrating(false);
+      setChatting(false);
+    }
+  };
+
+  const handleInspectSteps = async (ex: ExecutionItem) => {
+    setInspectExec(ex);
+    try {
+      const res = await apiRequest<{ steps: StepDetail[] }>(`/agents/executions/${ex.id}/steps`);
+      setInspectSteps(res.steps);
+    } catch {
+      setInspectSteps([]);
     }
   };
 
   const toggleStatus = async (agent: AgentItem) => {
     const nextStatus = agent.status === "active" ? "paused" : "active";
-    try {
-      await apiRequest(`/agents/${agent.id}/status`, {
-        method: "PATCH",
-        body: JSON.stringify({ status: nextStatus }),
-      });
-      loadAgents();
-    } catch (err: unknown) {
-      alert(err instanceof Error ? err.message : "Status update failed");
-    }
+    await apiRequest(`/agents/${agent.id}/status`, {
+      method: "PATCH",
+      body: JSON.stringify({ status: nextStatus }),
+    });
+    loadAll();
   };
 
-  const handleRunAgent = async (e: React.FormEvent) => {
+  const handleTestAgent = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!runTarget || taskInput.trim().length < 3) return;
-    setRunning(true);
+    if (!testTarget || testPrompt.trim().length < 3) return;
+    setTesting(true);
     try {
-      const res = await apiRequest<{ execution: AgentExecution }>(`/agents/${runTarget.id}/execute`, {
+      const res = await apiRequest<ChatResult>(`/agents/${testTarget.id}/test`, {
         method: "POST",
-        body: JSON.stringify({ task_input: taskInput.trim() }),
+        body: JSON.stringify({ prompt: testPrompt.trim() }),
       });
-      setRunTarget(null);
-      setTaskInput("");
-      setSelectedTrace(res.execution);
-      loadAgents();
+      setTestTarget(null);
+      setTestPrompt("");
+      setChatResult(res);
+      loadAll();
     } catch (err: unknown) {
-      alert(err instanceof Error ? err.message : "Execution failed");
+      alert(err instanceof Error ? err.message : "Test execution failed");
     } finally {
-      setRunning(false);
+      setTesting(false);
     }
   };
 
-  if (loading) return <LoadingState label="Loading enterprise AI agent fleet..." />;
-  if (error) return <ErrorState message={error} onRetry={loadAgents} />;
+  if (loading) return <LoadingState label="Loading LangGraph Multi-Agent Fleet..." />;
+  if (error) return <ErrorState message={error} onRetry={loadAll} />;
 
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
-            AI Agent Management & Orchestration
+            AI Agent Management & LangGraph Monitor
           </h1>
           <p className="mt-1 text-sm text-slate-500">
-            Coordinate multi-agent LangGraph workflows, live tenant-scoped tool calls, and HITL approval gates.
+            Controlled multi-agent StateGraph routing, read-only RBAC tools, persistent checkpoints, and live token analytics.
           </p>
         </div>
-        <Button variant="outline" size="sm" onClick={loadAgents}>
-          <RefreshCw className="h-4 w-4" />
-          Refresh Fleet
-        </Button>
+        <div className="flex items-center gap-2">
+          {health && (
+            <Badge variant={health.status === "healthy" ? "success" : "warning"}>
+              <ShieldCheck className="h-3.5 w-3.5" />
+              {health.langgraph_engine} • {health.llm_providers.active_provider}
+            </Badge>
+          )}
+          <Button variant="outline" size="sm" onClick={loadAll}>
+            <RefreshCw className="h-4 w-4" />
+            Refresh
+          </Button>
+        </div>
       </div>
 
-      {/* Observability KPI Strip */}
-      {metrics && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-          <StatCard title="Active Agents" value={`${metrics.active_agents} / ${metrics.total_agents}`} subtitle="Specialist LangGraph fleet" icon={Cpu} accent="blue" />
-          <StatCard title="Total Executions" value={metrics.total_executions.toLocaleString()} subtitle={`${metrics.avg_success_rate}% avg success rate`} icon={Activity} accent="emerald" />
-          <StatCard title="Avg Latency" value={`${metrics.avg_latency_ms}ms`} subtitle="End-to-end graph execution" icon={Sparkles} accent="indigo" />
-          <StatCard title="Registered Tools" value={metrics.registered_tools} subtitle="Tenant-scoped live DB tools" icon={Wrench} accent="amber" />
+      {/* A. Agent Dashboard KPIs */}
+      {usage && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4">
+          <StatCard title="Active Agents" value={`${usage.summary.active_agents} / ${usage.summary.total_agents}`} subtitle="Specialist LangGraph nodes" icon={Cpu} accent="blue" />
+          <StatCard title="Executions" value={usage.summary.total_executions} subtitle={`${usage.summary.successful_executions} succeeded`} icon={Activity} accent="emerald" />
+          <StatCard title="Failed Runs" value={usage.summary.failed_executions} subtitle={`${usage.summary.success_rate}% success rate`} icon={AlertCircle} accent="rose" />
+          <StatCard title="Token Usage" value={usage.summary.total_tokens.toLocaleString()} subtitle={`Est. $${usage.summary.estimated_cost_usd.toFixed(4)}`} icon={Zap} accent="indigo" />
+          <StatCard title="Avg Latency" value={`${usage.summary.avg_latency_ms}ms`} subtitle="Supervisor → Validation" icon={Sparkles} accent="amber" />
         </div>
       )}
 
-      {/* Phase 5 Multi-Agent Supervisor Orchestrator Console */}
-      {canManage && (
-        <div className="surface-card rounded-2xl bg-gradient-to-br from-blue-50/80 via-white to-indigo-50/70 p-6 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <Sparkles className="h-5 w-5 text-blue-600" />
-              <h2 className="text-base font-extrabold text-slate-900">
-                Multi-Agent Supervisor Orchestrator
-              </h2>
-            </div>
-            <Badge variant="indigo">Supervisor → Specialist Agents → Live Tools → HITL Gate</Badge>
+      {/* D. Live LangGraph Supervisor Routing Console */}
+      <div className="surface-card rounded-2xl bg-gradient-to-br from-blue-50/80 via-white to-indigo-50/70 p-6 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Sparkles className="h-5 w-5 text-blue-600" />
+            <h2 className="text-base font-extrabold text-slate-900">
+              LangGraph Multi-Agent Router Console
+            </h2>
           </div>
+          <Badge variant="indigo">Read-Only / Draft-Only Safety • RBAC Enforced</Badge>
+        </div>
 
-          <form onSubmit={handleOrchestrate} className="flex flex-col sm:flex-row gap-3">
-            <Input
-              className="bg-white flex-1"
-              placeholder="Enter a cross-functional enterprise directive (e.g., triage critical tickets, verify SLA policy, route $4,850 for approval)..."
-              value={goal}
-              onChange={(e) => setGoal(e.target.value)}
-              disabled={orchestrating}
-            />
-            <Button type="submit" disabled={orchestrating || goal.trim().length < 3}>
-              <Terminal className="h-4 w-4" />
-              {orchestrating ? "Orchestrating..." : "Orchestrate Agents"}
-            </Button>
-          </form>
+        <form onSubmit={handleAgentChat} className="flex flex-col sm:flex-row gap-3">
+          <Input
+            className="bg-white flex-1"
+            placeholder="Ask a support, policy, maintenance triage, reporting, or integration question..."
+            value={chatInput}
+            onChange={(e) => setChatInput(e.target.value)}
+            disabled={chatting}
+          />
+          <Button type="submit" disabled={chatting || !chatInput.trim()}>
+            <Terminal className="h-4 w-4" />
+            {chatting ? "Routing..." : "Route via LangGraph"}
+          </Button>
+        </form>
 
-          <div className="flex flex-wrap gap-2">
-            {SAMPLE_GOALS.map((sg) => (
-              <button
-                key={sg}
-                type="button"
-                onClick={() => handleOrchestrate(undefined, sg)}
-                className="rounded-lg border border-blue-200/80 bg-white px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-50 transition-colors cursor-pointer text-left"
-              >
-                {sg}
-              </button>
-            ))}
-          </div>
+        <div className="flex flex-wrap gap-2">
+          {SAMPLE_PROMPTS.map((sp) => (
+            <button
+              key={sp}
+              type="button"
+              onClick={() => handleAgentChat(undefined, sp)}
+              className="rounded-lg border border-blue-200/80 bg-white px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-50 transition-colors cursor-pointer text-left"
+            >
+              {sp}
+            </button>
+          ))}
+        </div>
 
-          {orchResult && (
-            <div className="rounded-2xl border border-blue-200 bg-white p-5 space-y-4 shadow-xs">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-2">
-                  <Badge variant={statusVariant(orchResult.status)}>{orchResult.status.replace("_", " ")}</Badge>
-                  <span className="text-xs font-semibold text-slate-500">
-                    {orchResult.selected_agents.length} agent(s) • {orchResult.tool_calls.length} tool call(s) • {orchResult.latency_ms}ms
-                  </span>
-                </div>
-                {orchResult.requires_approval && orchResult.approval_id && (
-                  <Link
-                    href="/approvals"
-                    className="inline-flex items-center gap-1 rounded-lg bg-amber-50 border border-amber-200 px-3 py-1 text-xs font-bold text-amber-800 hover:bg-amber-100"
-                  >
-                    <ShieldAlert className="h-3.5 w-3.5" />
-                    Approval #{orchResult.approval_id} Created
-                    <ArrowUpRight className="h-3.5 w-3.5" />
-                  </Link>
+        {chatResult && (
+          <div className="rounded-2xl border border-blue-200 bg-white p-5 space-y-4 shadow-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge variant={statusVariant(chatResult.status)}>{chatResult.status}</Badge>
+                <Badge variant="indigo">Routed: {chatResult.selected_agent}</Badge>
+                {chatResult.handoff_agent && (
+                  <Badge variant="warning">Handoff → {chatResult.handoff_agent}</Badge>
                 )}
+                <span className="text-xs font-semibold text-slate-500">
+                  {chatResult.latency_ms}ms • {chatResult.usage.total_tokens} tokens • {chatResult.tool_calls.length} tool(s)
+                </span>
               </div>
+              <span className="text-[11px] font-mono text-slate-400">Thread: {chatResult.thread_id}</span>
+            </div>
 
-              <p className="text-sm text-slate-800 leading-relaxed font-medium">
-                {orchResult.final_output}
-              </p>
+            <div className="whitespace-pre-line text-sm text-slate-800 leading-relaxed">
+              {chatResult.response}
+            </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                {orchResult.steps_trace.map((st, idx) => (
-                  <div key={idx} className="flex items-start gap-2 rounded-xl border border-slate-100 bg-slate-50/70 p-3 text-xs">
+            {chatResult.steps.length > 0 && (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                {chatResult.steps.map((st) => (
+                  <div key={st.step_order} className="flex items-start gap-2 rounded-xl border border-slate-100 bg-slate-50/70 p-3 text-xs">
                     <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
                     <div>
-                      <p className="font-bold text-slate-900">{st.node}</p>
+                      <p className="font-bold text-slate-900">
+                        {st.step_order}. {st.node_name} ({st.duration_ms}ms)
+                      </p>
                       <p className="text-slate-600 mt-0.5">{st.detail}</p>
                     </div>
                   </div>
                 ))}
               </div>
-            </div>
-          )}
-        </div>
-      )}
+            )}
+          </div>
+        )}
+      </div>
 
-      {/* 5 Enterprise Agents Grid */}
+      {/* B. Agent Management Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
         {agents.map((a) => (
           <div key={a.id} className="surface-card rounded-2xl bg-white p-6 flex flex-col justify-between">
@@ -297,34 +346,33 @@ export default function AgentsPage() {
                   </div>
                   <div>
                     <h3 className="text-base font-bold text-slate-900">{a.name}</h3>
-                    <p className="text-xs font-medium text-slate-500">{a.model}</p>
+                    <p className="text-xs font-medium text-slate-500">
+                      {a.provider} • {a.model}
+                    </p>
                   </div>
                 </div>
                 <Badge variant={statusVariant(a.status)}>{a.status}</Badge>
               </div>
 
-              <p className="mt-3.5 text-sm text-slate-600 leading-relaxed">{a.description}</p>
+              <p className="mt-3 text-sm text-slate-600 leading-relaxed">{a.description}</p>
 
-              <div className="mt-4 flex flex-wrap gap-1.5">
-                {a.capabilities.map((cap) => (
-                  <Badge key={cap} variant="neutral">{cap}</Badge>
-                ))}
-              </div>
+              {a.responsibilities && a.responsibilities.length > 0 && (
+                <ul className="mt-3 space-y-1 text-xs text-slate-600 list-disc pl-4">
+                  {a.responsibilities.map((r) => (
+                    <li key={r}>{r}</li>
+                  ))}
+                </ul>
+              )}
 
-              <div className="mt-4 grid grid-cols-3 gap-2 rounded-xl bg-slate-50 p-3 text-center border border-slate-100">
-                <div>
-                  <p className="text-[10px] font-semibold uppercase text-slate-400">Runs</p>
-                  <p className="text-sm font-extrabold text-slate-900">{a.total_executions.toLocaleString()}</p>
+              {a.required_permissions && a.required_permissions.length > 0 && (
+                <div className="mt-3 flex flex-wrap gap-1">
+                  {a.required_permissions.map((perm) => (
+                    <Badge key={perm} variant="default" className="text-[10px]">
+                      {perm}
+                    </Badge>
+                  ))}
                 </div>
-                <div>
-                  <p className="text-[10px] font-semibold uppercase text-slate-400">Success</p>
-                  <p className="text-sm font-extrabold text-emerald-600">{a.success_rate}%</p>
-                </div>
-                <div>
-                  <p className="text-[10px] font-semibold uppercase text-slate-400">Latency</p>
-                  <p className="text-sm font-extrabold text-blue-600">{a.avg_latency_ms}ms</p>
-                </div>
-              </div>
+              )}
             </div>
 
             {canManage && (
@@ -340,12 +388,12 @@ export default function AgentsPage() {
                   size="sm"
                   disabled={a.status !== "active"}
                   onClick={() => {
-                    setRunTarget(a);
-                    setTaskInput("");
+                    setTestTarget(a);
+                    setTestPrompt("");
                   }}
                 >
                   <Terminal className="h-3.5 w-3.5" />
-                  Run Agent
+                  Test Agent
                 </Button>
               </div>
             )}
@@ -353,37 +401,65 @@ export default function AgentsPage() {
         ))}
       </div>
 
-      {/* Execution History Table */}
+      {/* E. Agent Analytics Summary */}
+      {usage && usage.by_category.length > 0 && (
+        <div className="surface-card rounded-2xl bg-white p-6">
+          <h2 className="text-base font-bold text-slate-900 mb-3">
+            Live Request Category Distribution
+          </h2>
+          <div className="flex flex-wrap gap-2.5">
+            {usage.by_category.map((c) => (
+              <div key={c.category} className="rounded-xl border border-slate-200/80 bg-slate-50 px-4 py-2 text-xs">
+                <span className="font-bold text-slate-800 capitalize">{c.category.replace("_", " ")}</span>
+                <span className="ml-2 font-extrabold text-blue-600">{c.count}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* C. Execution Monitor */}
       <div className="surface-card rounded-2xl bg-white overflow-hidden">
         <div className="px-6 py-4 border-b border-slate-100">
-          <h2 className="text-lg font-bold text-slate-900">Agent & Orchestrator Execution History</h2>
-          <p className="text-xs text-slate-500">Click any run to inspect its LangGraph node execution trace.</p>
+          <h2 className="text-lg font-bold text-slate-900">Execution Monitor</h2>
+          <p className="text-xs text-slate-500">
+            Live LangGraph executions persisted with normalized steps, tool calls, and checkpoints.
+          </p>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-slate-100 bg-slate-50/70 text-xs font-bold uppercase tracking-wider text-slate-500">
               <tr>
-                <th className="px-5 py-3">Agent / Supervisor</th>
-                <th className="px-5 py-3">Directive</th>
-                <th className="px-5 py-3">Output Summary</th>
-                <th className="px-5 py-3">Latency</th>
+                <th className="px-5 py-3">Exec ID / Agent</th>
+                <th className="px-5 py-3">User Request</th>
+                <th className="px-5 py-3">Duration / Tokens</th>
                 <th className="px-5 py-3">Status</th>
-                <th className="px-5 py-3 text-right">Trace</th>
+                <th className="px-5 py-3 text-right">Steps</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {executions.map((ex) => (
                 <tr key={ex.id} className="hover:bg-slate-50/60">
-                  <td className="px-5 py-3.5 font-bold text-slate-900 whitespace-nowrap">
-                    {ex.agent_name}
-                    <p className="text-[11px] font-normal text-slate-400">{formatDateTime(ex.created_at)}</p>
+                  <td className="px-5 py-3.5 whitespace-nowrap">
+                    <p className="font-bold text-slate-900">#{ex.id} • {ex.agent_name}</p>
+                    <p className="text-[11px] text-slate-400">{formatDateTime(ex.created_at)}</p>
                   </td>
-                  <td className="px-5 py-3.5 text-slate-700 max-w-xs truncate">{ex.trigger_input}</td>
-                  <td className="px-5 py-3.5 text-slate-600 max-w-sm truncate">{ex.output_summary}</td>
-                  <td className="px-5 py-3.5 font-semibold text-slate-700">{ex.latency_ms}ms</td>
-                  <td className="px-5 py-3.5"><Badge variant={statusVariant(ex.status)}>{ex.status}</Badge></td>
+                  <td className="px-5 py-3.5 text-slate-700 max-w-sm truncate">
+                    {ex.trigger_input}
+                    {ex.error_message && (
+                      <p className="text-xs text-rose-600 truncate mt-0.5">{ex.error_message}</p>
+                    )}
+                  </td>
+                  <td className="px-5 py-3.5 text-xs font-semibold text-slate-700">
+                    {ex.latency_ms}ms • {ex.total_tokens} tok
+                  </td>
+                  <td className="px-5 py-3.5">
+                    <Badge variant={statusVariant(ex.status)}>{ex.status}</Badge>
+                  </td>
                   <td className="px-5 py-3.5 text-right">
-                    <Button variant="outline" size="sm" onClick={() => setSelectedTrace(ex)}>View Trace</Button>
+                    <Button variant="outline" size="sm" onClick={() => handleInspectSteps(ex)}>
+                      Inspect Steps
+                    </Button>
                   </td>
                 </tr>
               ))}
@@ -392,62 +468,58 @@ export default function AgentsPage() {
         </div>
       </div>
 
-      {/* Run Single Agent Dialog */}
+      {/* Test Specific Agent Modal */}
       <Dialog
-        open={Boolean(runTarget)}
-        onClose={() => setRunTarget(null)}
-        title={`Execute ${runTarget?.name || ""}`}
-        description="Provide an operational directive to run through the agent's live tool-calling graph."
+        open={Boolean(testTarget)}
+        onClose={() => setTestTarget(null)}
+        title={`Test ${testTarget?.name || ""}`}
+        description="Executes this specialist agent directly through LangGraph with RBAC tool validation."
       >
-        <form onSubmit={handleRunAgent} className="space-y-4">
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1.5">Task Directive *</label>
-            <Textarea
-              placeholder="e.g., Audit all critical HVAC tickets against 4-hour SLA policy..."
-              value={taskInput}
-              onChange={(e) => setTaskInput(e.target.value)}
-              required
-            />
-          </div>
+        <form onSubmit={handleTestAgent} className="space-y-4">
+          <Textarea
+            placeholder="Enter a test prompt for this specialist agent..."
+            value={testPrompt}
+            onChange={(e) => setTestPrompt(e.target.value)}
+            required
+          />
           <div className="flex justify-end gap-2">
-            <Button type="button" variant="outline" onClick={() => setRunTarget(null)}>Cancel</Button>
-            <Button type="submit" disabled={running || taskInput.trim().length < 3}>
-              {running ? "Executing..." : "Run Agent Now"}
+            <Button type="button" variant="outline" onClick={() => setTestTarget(null)}>Cancel</Button>
+            <Button type="submit" disabled={testing || testPrompt.trim().length < 3}>
+              {testing ? "Testing..." : "Run Test"}
             </Button>
           </div>
         </form>
       </Dialog>
 
-      {/* Trace Inspector Dialog */}
+      {/* Step Inspector Modal */}
       <Dialog
-        open={Boolean(selectedTrace)}
-        onClose={() => setSelectedTrace(null)}
-        title={selectedTrace?.agent_name || "Execution Trace"}
-        description={selectedTrace ? `Triggered by ${selectedTrace.triggered_by} • ${selectedTrace.latency_ms}ms` : ""}
+        open={Boolean(inspectExec)}
+        onClose={() => setInspectExec(null)}
+        title={inspectExec ? `Execution #${inspectExec.id} — ${inspectExec.agent_name}` : "Execution Steps"}
+        description={inspectExec ? `${inspectExec.latency_ms}ms • ${inspectExec.total_tokens} tokens • Status: ${inspectExec.status}` : ""}
       >
-        {selectedTrace && (
+        {inspectExec && (
           <div className="space-y-4">
-            <div className="rounded-xl bg-slate-50 p-4 border border-slate-100">
-              <p className="text-xs font-bold uppercase text-slate-400">Directive</p>
-              <p className="mt-1 text-sm font-medium text-slate-800">{selectedTrace.trigger_input}</p>
+            <div className="rounded-xl bg-slate-50 p-3.5 border border-slate-100 text-xs">
+              <p className="font-bold text-slate-500 uppercase">User Request</p>
+              <p className="mt-1 text-slate-800">{inspectExec.trigger_input}</p>
             </div>
-            <div className="rounded-xl bg-blue-50/60 p-4 border border-blue-100">
-              <p className="text-xs font-bold uppercase text-blue-600">Agent Output</p>
-              <p className="mt-1 text-sm text-slate-800 leading-relaxed">{selectedTrace.output_summary}</p>
-            </div>
-            <div>
-              <p className="text-xs font-bold uppercase text-slate-400 mb-2">Execution Nodes</p>
-              <div className="space-y-2">
-                {selectedTrace.steps_trace.map((st, idx) => (
-                  <div key={idx} className="flex items-start gap-2.5 rounded-xl border border-slate-200/80 p-3 text-xs">
+            <div className="space-y-2">
+              {inspectSteps.length === 0 ? (
+                <p className="text-xs text-slate-500">No normalized step records for this execution.</p>
+              ) : (
+                inspectSteps.map((s) => (
+                  <div key={s.id} className="flex items-start gap-2.5 rounded-xl border border-slate-200/80 p-3 text-xs">
                     <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
                     <div>
-                      <p className="font-bold text-slate-900">{st.node}</p>
-                      <p className="text-slate-600 mt-0.5">{st.detail}</p>
+                      <p className="font-bold text-slate-900">
+                        {s.step_order}. {s.node_name} ({s.duration_ms}ms)
+                      </p>
+                      <p className="text-slate-600 mt-0.5">{s.output_summary}</p>
                     </div>
                   </div>
-                ))}
-              </div>
+                ))
+              )}
             </div>
           </div>
         )}

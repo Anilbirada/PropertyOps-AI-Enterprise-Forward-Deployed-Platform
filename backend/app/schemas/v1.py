@@ -297,9 +297,18 @@ class AgentExecuteRequest(BaseModel):
     task_input: str = Field(..., min_length=3, max_length=2000)
 
 
-class OrchestrateRequest(BaseModel):
-    goal: str = Field(..., min_length=3, max_length=2000)
-    agents: Optional[List[str]] = None
+class AgentChatRequest(BaseModel):
+    message: str = Field(..., min_length=1, max_length=4000)
+    thread_id: Optional[str] = Field(default=None, max_length=100)
+    agent_slug: Optional[str] = Field(default=None, max_length=80)
+    provider: Optional[str] = Field(default=None, max_length=60)
+    model: Optional[str] = Field(default=None, max_length=100)
+
+
+class AgentTestRequest(BaseModel):
+    prompt: str = Field(..., min_length=3, max_length=2000)
+    provider: Optional[str] = None
+    model: Optional[str] = None
 
 
 class AgentStatusUpdate(BaseModel):
